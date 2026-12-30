@@ -8,10 +8,14 @@ export const MIN_R = 1.2;        // 螢幕上半徑小於這個值（像素）�
 export const MAX_VISIBLE = 6000; // 同時畫在畫面上的圓圈上限
 export const EXTRA_DEPTH = 4;    // 從目前焦點往下畫幾層
 
+/** 存取權杖：exe 開瀏覽器時放在網址的 ?t= 裡，每個 API 請求都要帶（防止別的網頁呼叫本機的 API） */
 export const TOKEN = new URLSearchParams(location.search).get('t') || '';
+/** 這個分頁的代號：心跳與「分頁關閉」通知用，後端靠它知道還有幾個分頁開著 */
 export const TAB = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+/** 每個 API 請求都要加的網址參數 */
 export const QS = 't=' + encodeURIComponent(TOKEN) + '&tab=' + TAB;
 
+/** 全域狀態（各欄位的意思寫在右邊；README 的〈state.js〉有整理表） */
 export const state = {
   init: null,            // /api/init 的回應
   data: null,            // 目前的掃描結果（/api/result）

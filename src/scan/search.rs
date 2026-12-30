@@ -162,6 +162,7 @@ fn score_all(nodes: &[Node], range: Range<usize>, query: &Query, chars: &CharMap
 /// 少於這個數量的項目就不分執行緒
 const PARALLEL_MIN: usize = 20_000;
 
+/// 比對 nodes 裡 range 這一段的每個節點，回傳符合的項目與分數（一條執行緒負責一段）
 fn score_range(nodes: &[Node], range: Range<usize>, query: &Query, chars: &CharMap) -> Vec<ScoredHit> {
     let mut forms = Forms::default();
     let mut hits = Vec::new();

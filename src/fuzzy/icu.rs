@@ -8,9 +8,12 @@ use std::ffi::c_void;
 use std::ptr::{null, null_mut};
 use std::sync::{LazyLock, Mutex, MutexGuard, OnceLock};
 
+// 載入 icu.dll 用的 Win32 函式（ICU 不是每台電腦都有，所以執行時才載入，不在編譯時連結）
 #[link(name = "kernel32")]
 unsafe extern "system" {
+    /// 載入 DLL（flags 指定只在系統資料夾找，避免載入到假的同名 DLL）
     fn LoadLibraryExW(name: *const u16, file: *mut c_void, flags: u32) -> *mut c_void;
+    /// 取得 DLL 裡某個函式的位址
     fn GetProcAddress(module: *mut c_void, name: *const u8) -> *mut c_void;
 }
 
@@ -38,6 +41,7 @@ struct Api {
 
 /// 第一次呼叫時載入 icu.dll 並取得函式位址，之後重複使用；這台電腦沒有 ICU 時一律回傳 None。
 fn api() -> Option<&'static Api> {
+    // 只載入一次：之後的呼叫都拿同一份結果（包括「沒有 ICU」的 None）
     static API: OnceLock<Option<Api>> = OnceLock::new();
     API.get_or_init(|| unsafe {
         let name: Vec<u16> = "icu.dll\0".encode_utf16().collect();
@@ -70,6 +74,7 @@ struct Trans(*mut c_void);
 // SAFETY：ICU 的轉換器可以在不同執行緒使用，只是不能同時使用；OPENED 的鎖保證一次只有一個人用。
 unsafe impl Send for Trans {}
 
+/// 已經開好的轉換器：(轉換規則的名稱, 轉換器)，例如拼音、繁轉簡各一個
 static OPENED: Mutex<Vec<(&'static str, Trans)>> = Mutex::new(Vec::new());
 
 /// 用 ICU 轉換器（例如 "Han-Latin; Latin-ASCII"）轉換一段 UTF-16 文字；失敗時回傳 None。

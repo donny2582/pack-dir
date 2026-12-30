@@ -39,30 +39,43 @@ pub const FOLDERID_DOWNLOADS: Guid =
 
 #[link(name = "shell32")]
 unsafe extern "system" {
+    /// 用預設程式開啟檔案、資料夾或網址
     fn ShellExecuteW(hwnd: *mut c_void, op: *const u16, file: *const u16, params: *const u16, dir: *const u16, show: i32) -> *mut c_void;
+    /// 取得桌面、文件、下載等特殊資料夾的實際位置
     fn SHGetKnownFolderPath(id: *const Guid, flags: u32, token: *mut c_void, path: *mut *mut u16) -> i32;
 }
 #[link(name = "ole32")]
 unsafe extern "system" {
+    /// 初始化 COM（ShellExecute 開某些檔案類型時需要）
     fn CoInitializeEx(reserved: *mut c_void, coinit: u32) -> i32;
+    /// 釋放 SHGetKnownFolderPath 配置的字串
     fn CoTaskMemFree(pv: *mut c_void);
 }
 #[link(name = "user32")]
 unsafe extern "system" {
+    /// 顯示訊息對話框
     fn MessageBoxW(hwnd: *mut c_void, text: *const u16, caption: *const u16, kind: u32) -> i32;
 }
 #[link(name = "kernel32")]
 unsafe extern "system" {
+    /// 目前有哪些磁碟機（每個位元代表一個磁碟機代號）
     fn GetLogicalDrives() -> u32;
+    /// 使用者的 Windows 顯示語言（LANGID）
     fn GetUserDefaultUILanguage() -> u16;
 }
 #[link(name = "advapi32")]
 unsafe extern "system" {
+    /// 開啟登錄機碼，不存在時建立
     fn RegCreateKeyExW(key: Hkey, sub: *const u16, reserved: u32, class: *const u16, options: u32, sam: u32, sa: *const c_void, out: *mut Hkey, disposition: *mut u32) -> i32;
+    /// 寫入登錄值
     fn RegSetValueExW(key: Hkey, name: *const u16, reserved: u32, kind: u32, data: *const u8, len: u32) -> i32;
+    /// 關閉登錄機碼
     fn RegCloseKey(key: Hkey) -> i32;
+    /// 刪除機碼底下的所有子機碼與值
     fn RegDeleteTreeW(key: Hkey, sub: *const u16) -> i32;
+    /// 刪除機碼本身
     fn RegDeleteKeyW(key: Hkey, sub: *const u16) -> i32;
+    /// 讀取登錄值（可以限定只接受字串）
     fn RegGetValueW(key: Hkey, sub: *const u16, value: *const u16, flags: u32, kind: *mut u32, data: *mut c_void, len: *mut u32) -> i32;
 }
 

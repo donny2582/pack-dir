@@ -25,7 +25,7 @@ Windows 專用、離線運作的單檔工具（約 1 MB）。以 D3.js Circle Pa
   - [2. 後端模組（src/）](#backend)：
     [main](#be-main) · [config](#be-config) · [cli](#be-cli) · [settings](#be-settings) · [app](#be-app) ·
     [scan](#be-scan) · [fuzzy](#be-fuzzy) · [server](#be-server) · [api](#be-api) · [web](#be-web) ·
-    [shell](#be-shell) · [win](#be-win) · [util](#be-util) · [build.rs 與圖示](#be-build) · [更新與發佈腳本](#be-tools) · [版本視窗](#be-update)
+    [shell](#be-shell) · [win](#be-win) · [util](#be-util) · [build.rs 與圖示](#be-build) · [更新與發佈腳本](#be-tools) · [版本視窗](#be-update) · [i18n](#be-i18n)
   - [3. HTTP API](#api)
   - [4. 資料格式](#formats)：
     [掃描結果](#fmt-result) · [節點種類](#fmt-kind) · [設定檔](#fmt-settings) · [搜尋結果](#fmt-search)
@@ -260,7 +260,7 @@ Windows 11 的新式右鍵選單不會顯示這類項目，請在「顯示其他
 
 ## <a id="version"></a>版本號
 
-目前版本：**0.2.0**，採用[語意化版本](https://semver.org/lang/zh-TW/)（主版號.次版號.修訂號）：
+目前版本：**0.3.0**，採用[語意化版本](https://semver.org/lang/zh-TW/)（主版號.次版號.修訂號）：
 
 - **修訂號**：修正錯誤，例如 0.1.0 → 0.1.1。
 - **次版號**：新增功能、但原本的用法不變，例如 0.1.0 → 0.2.0。
@@ -278,15 +278,15 @@ Windows 11 的新式右鍵選單不會顯示這類項目，請在「顯示其他
 發佈新版本的步驟（需要已登入的 [GitHub CLI](https://cli.github.com/)）：
 
 ```powershell
-# 1. 修改 Cargo.toml 的 version（例如改成 0.2.0），並在 CHANGELOG.md 記下這版的變更
+# 1. 修改 Cargo.toml 的 version（例如改成 0.3.0），並在 CHANGELOG.md 記下這版的變更
 # 2. 編譯發佈用的 exe（會去掉 exe 裡的使用者路徑），並放到 dist
 .\tools\build-release.ps1
 # 3. commit、加上版本標籤、推上 GitHub
-git commit -am "Release v0.2.0"
-git tag -a v0.2.0 -m "v0.2.0"
+git commit -am "Release v0.3.0"
+git tag -a v0.3.0 -m "v0.3.0"
 git push origin main --tags
 # 4. 建立 GitHub Release 並附上 exe（之後 update.ps1 就看得到這個版本）
-gh release create v0.2.0 target\release\circle_viz.exe --title "v0.2.0" --notes "（這版的變更）"
+gh release create v0.3.0 target\release\circle_viz.exe --title "v0.3.0" --notes "（這版的變更）"
 ```
 
 各版本的變更見 [CHANGELOG.md](CHANGELOG.md)。
@@ -377,7 +377,7 @@ circle_viz.exe [路徑]
 
 [main](#be-main) · [config](#be-config) · [cli](#be-cli) · [settings](#be-settings) · [app](#be-app) ·
 [scan](#be-scan) · [fuzzy](#be-fuzzy) · [server](#be-server) · [api](#be-api) · [web](#be-web) ·
-[shell](#be-shell) · [win](#be-win) · [util](#be-util) · [build.rs 與圖示](#be-build)
+[shell](#be-shell) · [win](#be-win) · [util](#be-util) · [build.rs 與圖示](#be-build) · [版本視窗](#be-update) · [更新與發佈腳本](#be-tools) · [i18n](#be-i18n)
 
 #### <a id="be-main"></a>2.1 `main.rs`：進入點
 
@@ -578,14 +578,14 @@ App（以 Arc<App> 在各執行緒間共用）
 | `p` `p_pos` `p_start` | 拼音形式：漢字換成不含聲調的拼音，其他同上 | `biaoyilanweicsv` |
 | `han` | 是否含有漢字 | `true` |
 
-`*_start` 標記「詞首」：每個漢字（拼音的第一個字母）、分隔符號後的第一個字、駝峰式的大寫字母、數字與文字的交界。`Forms::build()` 會重複使用同一份記憶體，不必每個名稱都重新配置。
+`is_han(c)` 判斷是不是漢字（含擴充 A～H 區與相容表意文字），`halfwidth(c)` 把全形英數字與符號轉成半形。`*_start` 標記「詞首」：每個漢字（拼音的第一個字母）、分隔符號後的第一個字、駝峰式的大寫字母、數字與文字的交界。`Forms::build()` 會重複使用同一份記憶體，不必每個名稱都重新配置。
 
 **`fuzzy/algo.rs`：比對演算法**
 
 | 函式／型別 | 功能 | 複雜度 |
 |---|---|---|
 | `find(text, starts, pat, only_start)` | 子字串搜尋，優先選從詞首開始的位置 | O(n·m) |
-| `Pattern::new(pat)` + `distance(text, k)` | Myers／Hyyrö 位元平行演算法：樣式與 text 中任一子字串的最小編輯距離，超過 k 回傳 `None`（樣式最多 64 字） | O(n) |
+| `Pattern::new(pat)` + `distance(text, k)` + `len()` | Myers／Hyyrö 位元平行演算法：樣式與 text 中任一子字串的最小編輯距離，超過 k 回傳 `None`（樣式最多 64 字） | O(n) |
 | `align(text, pat)` | 一般動態規劃加回溯，找出對齊時「相同的字」的位置；只對最後顯示的結果執行 | O(n·m) |
 | `subsequence(text, starts, pat)` | 每個字依序出現（縮寫）：先由後往前算出每個字最晚可以落在哪裡，再找最短範圍並優先選詞首；回傳 0～1 的緊湊分數與位置 | O(n) |
 
@@ -597,6 +597,7 @@ App（以 Arc<App> 在各執行緒間共用）
 | `OPENED` | 已開啟的轉換器（`"Han-Latin; Latin-ASCII"` 轉拼音、`"Hant-Hans"` 轉簡體）；開一次要幾十毫秒，所以留著重複使用 |
 | `CharInfo` | `simp: char`（簡體字）、`py: Option<Box<str>>`（拼音） |
 | `CACHE: Mutex<CharMap>` | 漢字 → `CharInfo` 的快取，整個程式共用；搜尋期間持有這個鎖 |
+| `available()` | 這台電腦能不能做拼音比對（ICU 載入成功）；`/api/search` 的 `pinyin` 欄位 |
 | `fill(cache, chars)` | 把沒查過的字每 2,000 個一批、一行一個字交給 ICU 轉換，一次查好 |
 
 **`fuzzy/mod.rs`：評分**
@@ -625,6 +626,7 @@ Query
 - 容許的錯字數：漢字查詢長度 ≤2 為 0、3～5 為 1、≥6 為 2；英數字查詢 ≤3 為 0、4～5 為 1、6～9 為 2、≥10 為 3；拼音形式 ≤3 為 0、4～7 為 1、8～13 為 2、≥14 為 3。
 - 單複數變化的分數 × 0.97。
 - 總分 = 各詞分數的平均 + 10 × 覆蓋率（查詢長度占名稱長度的比例）。低於 55（`MIN_SCORE`）不算符合。整體的符合方式取分數最低的那個詞。
+- `Query::han_chars(q)` 列出查詢字串裡的漢字（建立 `Query` 前先查好它們的拼音）。
 - `Query::highlight()` 重新跑一次最佳的比對方式，取得要標示的字的位置。
 - 測試在 `fuzzy/tests.rs`，執行 `cargo test`。
 
@@ -730,6 +732,20 @@ Query
 兩個 `.ps1` 都存成 UTF-8 含 BOM，Windows PowerShell 5.1 才能正確讀取中文。
 
 [↑ 回到目錄](#toc)
+
+#### <a id="be-i18n"></a>2.17 `i18n.rs`：訊息的語言
+
+網頁上的文字由前端的 `i18n.js` 翻譯；後端自己產生、會顯示給使用者看的文字（API 的錯誤、掃描失敗、GitHub 連線、Windows 訊息視窗、右鍵選單）都寫成中英兩句，依目前的語言挑一句。
+
+| 項目 | 說明 |
+|---|---|
+| `LANGS` | 允許的語言代碼：`zh`、`en`（設定檔與 `/api/display` 用） |
+| `set(lang)` `en()` | 設定／查詢目前是不是英文（`AtomicBool`，各執行緒共用）。`main()` 一開始依 `Settings::effective_lang()` 設定；`/api/display` 收到 `lang` 時立刻切換 |
+| `tr(zh, en)` | 依目前的語言挑一句固定字串 |
+| `trf!(zh, en, 參數…)` | 依目前的語言挑一個格式字串再 `format!`；格式字串裡也可以直接寫變數名稱（`{e}`） |
+| `system_lang()` | Windows 的顯示語言對應的介面語言（`win::ui_lang_is_chinese()`：中文是 `zh`，其他是 `en`）；設定檔還沒選過語言時用它 |
+
+資料夾瀏覽器的捷徑名稱（桌面、文件…）例外：後端一律給中文，由網頁翻譯（`/api/init` 只在載入時拿一次，切換語言後也要能換）。
 
 ### <a id="api"></a>3. HTTP API
 
@@ -890,9 +906,12 @@ Query
 
 | 模組 | 函式 | 功能 |
 |---|---|---|
+| （各模組共通） | `initI18n()` `initLangMenu()` `initDisplay()` `initDialog()` `initSetup()` `initBrowser()` `initViz()` `initInteractions()` `initSearch()` `initVersion()` `initInfo()` `initLegend()` `initTimeline()` `initHelp()` | 啟動時由 `main.js` 依這個順序呼叫，各自綁定按鈕與事件（`initI18n()` 要最先：先記下 index.html 的固定文字） |
+| （各模組共通） | `isBrowserOpen()` `isVersionOpen()` `isSearchOpen()` `isConfirmOpen()` `isHelpOpen()` `isDispMenuOpen()` `isCrumbMenuOpen()` `isTimeMenuOpen()` `isLangMenuOpen()`；`closeBrowser()` `closeVersion()` `closeSearch()` `closeHelp()` `closeDispMenu()` `closeCrumbMenu()` `closeTimeMenu()` `closeLangMenu()` | 給 `main.js` 的鍵盤處理：判斷對話框或小選單是否開著、Esc 時關閉 |
 | `main.js` | `boot()` | 取得 `/api/init`，決定顯示設定畫面或進度畫面 |
 | | 鍵盤事件 | 依序交給確認框 → Ctrl＋＝／－／0（文字大小）→ 操作說明（開著時只處理 Esc／?／←→）→ 小選單 → 資料夾瀏覽器 → 版本視窗 → 搜尋結果視窗 → ?（打開操作說明）→ Ctrl+F → 方向鍵（`arrowMove`）→ Esc（取消選取 → 取消篩選 → 回上一層）→ Backspace（`backOut`）→ Enter（`enterNode`）；焦點在輸入框或下拉選單、或按著 Ctrl／Alt 時不處理 |
 | `util.js` | `$` `nf` `fmtSize` `esc` `tail` | DOM 選取、數字格式、大小換算、HTML 跳脫、只保留結尾 |
+| | `fmtDate(sec, month)` `fmtDateTime(ms)` | 日期（中文 2024/03/02、英文 2024-03-02；`month` 時只到月份）與日期加時間 |
 | | `api(name, body)` | 呼叫 `/api/name`；body 為 `undefined` 時用 GET，失敗時丟出帶後端訊息的 Error |
 | | `toast(msg, kind)` `hideToast()` | 畫面下方的提示：`'ok'` 成功、`'err'`（或 `true`）錯誤、其他是一般訊息；停留時間依長度 |
 | | `reduceMotion()` | Windows 是否關閉了動畫效果（漣漪等裝飾動畫就不播放） |
@@ -903,11 +922,12 @@ Query
 | | `markDead(msg, info)` | 心跳連續失敗兩次時顯示「程式已經結束」的橫幅；`info` 時用一般訊息的顏色（例如更新後重新啟動） |
 | `setup.js` | `showScreen(name)` | 切換設定畫面、進度畫面、圖表 |
 | | `fillSetup()` `renderRecent()` `gatherOptions()` | 填入與讀取設定畫面的欄位 |
-| | `startScan(path)` | `POST /api/scan`，切到進度畫面 |
+| | `startScan(path)` `setupErr(msg)` | `POST /api/scan`，切到進度畫面；設定畫面的錯誤訊息 |
 | | `pollProgress()` | 輪詢進度；完成後檢查 `seq` 並 `loadData()` |
 | | `showScanStats(count)` | 進度畫面的已用時間、每秒掃描數；重新掃描同一個資料夾時顯示預估百分比與剩餘時間 |
 | `browser.js` | `openDir(path)` `showBrowser()` `closeBrowser()` | 「瀏覽…」對話框：列出子資料夾，路徑列可以直接輸入 |
 | `viz.js` | `buildHierarchy()` | 依模式計算每個節點的值，`d3.pack` 算出位置與半徑；間距依節點大小等比例縮放 |
+| | `onResize()` | 量圖表區的大小並重畫（視窗大小改變、時間軸出現或收起時，由 `ResizeObserver` 觸發） |
 | | `loadData(data)` `setMode(m)` | 載入新結果／切換依大小、依檔案數（保留焦點） |
 | | `computeVisible(f, v)` | 從焦點往下最多 `EXTRA_DEPTH` 層、半徑 ≥ `MIN_R`、最多 `MAX_VISIBLE` 個；搜尋標示的項目和它的上層一定畫出 |
 | | `draw(nodes, vb)` | 以視角 vb 把圓畫在螢幕座標上（用雙精度計算，深層放大也不會抖動） |
@@ -918,7 +938,7 @@ Query
 | | `drawGlow()` `refreshOverlay()` | 時間模式：最近改過的檔案外面一圈會呼吸的光（畫在標籤層，最多 300 個）；開關或天數改變時重畫標籤層 |
 | | `ripple(px, py)` | 點擊處的小水滴＋三圈同心漣漪（`g.ripples`，約 0.9 秒後移除） |
 | `interact.js` | `hitTest(px, py)` | 自己計算座標底下的節點：`deep` 是最深的（提示框與右鍵用），`child` 是焦點的直接子項（左鍵用） |
-| | `updateHover()` `showTip()` `setHover()` | 白框、藍框、游標與提示框（停留 150 ms 才顯示） |
+| | `updateHover()` `showTip()` `setHover()` `hideTip()` | 白框、藍框、游標與提示框（停留 150 ms 才顯示）、藏起提示框 |
 | | mousedown／mouseup | 按壓回饋：左鍵會作用的圓微縮、放開彈回 |
 | | `clickNode(n)` | 左鍵按一下：有內容的資料夾放大進入，其他（檔案、空資料夾、合併、略過、收合）選取並顯示資訊卡 |
 | | `arrowMove(key)` | 方向鍵：在焦點的直接子項（畫面上看得到的）之間移動選取；分數＝往那個方向前進的距離＋兩倍的偏離距離，偏離超過約 65° 的不算；有篩選時只看符合的 |
@@ -937,7 +957,7 @@ Query
 | | `initI18n()` `setLang(l, save)` | 啟動時記下 index.html 裡所有含中文的文字片段與 `title`／`placeholder`／`aria-label`（`data-i18n-js` 的元素除外：那些由程式自己設定）；切換時逐一換掉、更新 `<html lang>`、發出 `langchange` 讓各模組重畫動態內容，`save` 時存到 `/api/display` |
 | | `initLangMenu()` | 右上角的地球按鈕與選單（中文、English；目前的語言打勾） |
 | `help.js` | `openHelp()` `closeHelp()` `toggleHelp()` | 操作說明的開關（停在上次看的那一頁；關閉時焦點還給「?」） |
-| | `show(p, dir)` `helpKey(e)` | 換頁（兩頁疊在同一格裡，高度不跳；新的一頁從左或右滑進來）；開著時的鍵盤：Esc／? 關閉、←→ 換頁 |
+| | `show(p, dir)` `helpKey(e)` | 換頁（三頁疊在同一格裡，高度不跳；新的一頁從左或右滑進來）；開著時的鍵盤：Esc／? 關閉、←→ 換頁 |
 | `dialog.js` | `askConfirm(opts)` | 確認框，回傳 `Promise<boolean>`；可設定標題、內容、按鈕文字、紅色按鈕、預設焦點在「取消」 |
 | | `isConfirmOpen()` `confirmKey(e)` | 給 `main.js` 的鍵盤處理：Esc 取消 |
 | `chrome.js` | `updateChrome()` | 上方路徑列、左下統計 |
@@ -945,6 +965,7 @@ Query
 | | `updateLegend()` | 右下副檔名圖例（目前焦點底下，前 12 名，其餘合併成「其他 N 種」）；每一列是按鈕，有篩選時標題改成「篩選中」、選取的列打勾、這層沒有的副檔名列在最後 |
 | | `renderFilterNote()` `initLegend()` | 左下統計的篩選那一行（副檔名＋時間範圍，兩個都符合的檔案數與佔比）；圖例標題上的「時間」開關；圖例的點擊、滑鼠預覽（事件委派；剛點過的那一列在滑鼠移開前不再預覽） |
 | `filter.js` | `toggleExts(exts)` `previewExts(exts)` `setTimeRange(r, name)` `clearExtFilter()` `clearFilter()` | 加入或移除副檔名、預覽、設定時間範圍、只取消副檔名、全部取消；改變時通知 `onFilterChange` 註冊的函式（選取變了才重畫圖例，只有預覽變了時只換圓圈的 class） |
+| | `hasFilter()` `refreshFilter()` | 有沒有任何篩選（Esc 用）；時間模式開關後重新計算 |
 | | `computeHits(exts, range)` `isHit(id)` `filtering()` `inTime(t)` | 符合的節點：副檔名與修改時間都相符的檔案和它們的每一層上層資料夾（整棵樹走一次，依條件快取）；新的掃描結果時 `resetFilter()` 清空 |
 | | `tempOf(id)` `tempLabels()` | 資料夾水溫 0～3：有框選時看落在範圍內的檔案佔多少（倒著走先序排列的節點，把檔案數加到上層），沒有框選時看最新的檔案是不是 7／14／30 天內；水溫說明文字 |
 | `timeline.js` | `toggleTimeMode()` `applyTimeSettings(s)` | 圖例上的「時間」開關（存到 `/api/display`）；套用設定檔裡的時間模式、尺度、發光天數 |
@@ -952,6 +973,7 @@ Query
 | | `X(age)` `AGE(x)` | 距今幾天 ↔ x 座標：近期放大用 `log(1 + 天數)`，等比例用天數 |
 | | `onBrush(ev)` `drawSelection()` `showTip(x)` | `d3.brushX` 框選（拖到最左邊＝不限多舊、最右邊＝到現在；拖拉時每個畫面只重新篩選一次）；光束、被照亮的地形與浮標；滑鼠移到地形上的提示 |
 | | `openTimeMenu()` `applyPreset(p)` | 快速選項選單（往上開）與套用 |
+| | `timeLabel()` | 目前框選範圍的名稱（快速選項的名稱或日期範圍；左下統計的篩選那一行用） |
 | `search.js` | `runSearch(q, all)` | `POST /api/search`；範圍是目前焦點，`all` 時是整個掃描範圍 |
 | | `render()` `markName()` `select()` | 結果視窗、標示符合的字、↑↓ 選擇 |
 | | `go(it)` | 定位：資料夾直接進入；其他放大到所在資料夾並 `setMark()` |
@@ -967,9 +989,9 @@ Query
   - `#tdock`（`#viz` 下面）：時間模式的海底剖面時間軸，打開時圖表會縮短讓出位置（`#viz` 用 `ResizeObserver` 偵測大小改變並重畫）。
 - `#setup`、`#scanning`：蓋在圖表上的全螢幕畫面。
 - `#browser`、`#searchDlg`、`#verDlg`、`#confirmDlg`、`#helpDlg`：對話框（`.modal`，加上 `.show` 時淡入）。
-- `#corner`：固定在畫面右上角的「Aa」按鈕 `#dispBtn` 與版本號／作者 `#about`（按一下開啟版本視窗）；圖表畫面時落在工具列右端（工具列右邊用 `--corner-w` 留出空間），設定與掃描畫面時也看得到。
+- `#corner`：固定在畫面右上角的地球按鈕 `#langBtn`（語言）、`#helpBtn`（操作說明）、「Aa」按鈕 `#dispBtn` 與版本號／作者 `#about`（按一下開啟版本視窗）；圖表畫面時落在工具列右端（工具列右邊用 `--corner-w` 留出空間），設定與掃描畫面時也看得到。
 - `#info`：`#viz` 右上方的資訊卡（選取時才顯示）。同一份 HTML 有兩種版面：夜間（深海）用 `.isea` 裡的海底浪 `.ibed` 與氣泡 `.ibub.bn`；日間（淺海）把 `.ihead` 變成水面，用 `.isurf` 與氣泡 `.ibub.bd`；切換只靠 `:root[data-theme="light"] #info …` 的 CSS。
-- `#dispMenu`、`#crumbMenu`：「Aa」顯示設定選單（主題按鈕 `#dTheme`、文字大小 `#dDown` `#dDots` `#dUp`）與路徑列「…」的選單（`.menu`）。
+- `#dispMenu`、`#crumbMenu`、`#langMenu`、`#tMenu`：「Aa」顯示設定選單（主題按鈕 `#dTheme`、文字大小 `#dDown` `#dDots` `#dUp`）、路徑列「…」的選單、語言選單、時間軸的快速選項選單（`.menu`）。
 - 配色：`style.css` 開頭的 CSS 變數，`:root[data-theme="light"]` 是日間、其他是夜間；要調整配色只改這兩組變數。工具列是 `--tb` `--tb-wave`，資訊卡是 `--i-*`；海浪的形狀是 `--wave-tile`（一格浪的 SVG，當遮罩橫向重複）。
 - 文字大小：`--fs` 是倍率，字級用 `--f12`～`--f20`（`calc(12px * var(--fs))` 等）；動畫時間用 `--d-fast` `--d-base`。
 - `#tooltip`、`#toast`、`#dead`：提示框、提示訊息（`.ok` `.err` `.info`）、「程式已結束」橫幅。

@@ -444,6 +444,7 @@ export function t(zh, p) {
 // ───────── index.html 的固定文字 ─────────
 
 const CJK = /[\u3400-\u9fff\uff00-\uffef\u3000-\u303f]/;
+/** 要跟著語言換掉的屬性 */
 const ATTRS = ['title', 'placeholder', 'aria-label'];
 let texts = []; // { node, zh }：含中文的文字片段
 let attrs = []; // { el, name, zh }：含中文的屬性
@@ -493,6 +494,7 @@ function applyStatic() {
 
 /** 語言選單是否開著（main.js 的 Esc 處理用） */
 export function isLangMenuOpen() { return document.querySelector('#langMenu').classList.contains('show'); }
+/** 關閉語言選單 */
 export function closeLangMenu() { document.querySelector('#langMenu').classList.remove('show'); }
 
 /** 在地球按鈕下方打開選單（靠右對齊，不超出視窗） */

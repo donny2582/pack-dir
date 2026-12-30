@@ -18,28 +18,41 @@ const WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY: u32 = 4;
 const WINHTTP_FLAG_SECURE: u32 = 0x0080_0000;
 /// 查詢 HTTP 狀態碼，並以數字傳回
 const WINHTTP_QUERY_STATUS_CODE: u32 = 19;
+/// 和上面的查詢項目一起用：把結果轉成數字
 const WINHTTP_QUERY_FLAG_NUMBER: u32 = 0x2000_0000;
 /// SHA-256 演算法的虛擬控制代碼（Windows 10 起不必另外開啟演算法）
 const BCRYPT_SHA256_ALG_HANDLE: usize = 0x41;
 
+// 用到的 Win32 函式：WinHTTP（HTTPS 下載）、取得錯誤碼、CNG（SHA-256）。都是 Windows 內建的 DLL。
 #[link(name = "winhttp")]
 unsafe extern "system" {
+    /// 建立連線工作階段（agent 就是 User-Agent）
     fn WinHttpOpen(agent: *const u16, access: u32, proxy: *const u16, bypass: *const u16, flags: u32) -> HInternet;
+    /// 設定各階段的逾時（毫秒）
     fn WinHttpSetTimeouts(h: HInternet, resolve: i32, connect: i32, send: i32, receive: i32) -> i32;
+    /// 指定要連的主機與連接埠
     fn WinHttpConnect(session: HInternet, server: *const u16, port: u16, reserved: u32) -> HInternet;
+    /// 建立一個 HTTP 請求（GET、路徑、是否用 HTTPS）
     fn WinHttpOpenRequest(connect: HInternet, verb: *const u16, object: *const u16, version: *const u16, referrer: *const u16, accept: *const *const u16, flags: u32) -> HInternet;
+    /// 送出請求（含額外的標頭）
     fn WinHttpSendRequest(req: HInternet, headers: *const u16, headers_len: u32, optional: *const c_void, optional_len: u32, total_len: u32, context: usize) -> i32;
+    /// 等待伺服器回應
     fn WinHttpReceiveResponse(req: HInternet, reserved: *mut c_void) -> i32;
+    /// 讀取回應標頭（這裡用來取 HTTP 狀態碼）
     fn WinHttpQueryHeaders(req: HInternet, info: u32, name: *const u16, buffer: *mut c_void, len: *mut u32, index: *mut u32) -> i32;
+    /// 讀取一段回應內容
     fn WinHttpReadData(req: HInternet, buffer: *mut c_void, to_read: u32, read: *mut u32) -> i32;
+    /// 關閉控制代碼
     fn WinHttpCloseHandle(h: HInternet) -> i32;
 }
 #[link(name = "kernel32")]
 unsafe extern "system" {
+    /// 剛失敗的 Win32 呼叫的錯誤碼
     fn GetLastError() -> u32;
 }
 #[link(name = "bcrypt")]
 unsafe extern "system" {
+    /// 一次算出整段資料的雜湊值（這裡用 SHA-256）
     fn BCryptHash(alg: *mut c_void, secret: *const u8, secret_len: u32, input: *const u8, input_len: u32, output: *mut u8, output_len: u32) -> i32;
 }
 
@@ -47,6 +60,7 @@ unsafe extern "system" {
 struct Handle(HInternet);
 
 impl Drop for Handle {
+    /// 離開作用域時關閉（空的控制代碼不用關）
     fn drop(&mut self) {
         if !self.0.is_null() {
             unsafe { WinHttpCloseHandle(self.0) };

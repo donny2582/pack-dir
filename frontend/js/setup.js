@@ -176,7 +176,7 @@ export function initSetup() {
   });
   $('#btnCancel').onclick = () => { api('cancel', {}).catch(() => { }); };
   $('#btnBack').onclick = () => showScreen('viz');
-  // 切換語言：左上角品牌名稱的滑鼠提示（「深潛 DeepDive v0.2.0」）跟著換
+  // 切換語言：左上角品牌名稱的滑鼠提示（例如「深潛 DeepDive v0.3.0」）跟著換
   addEventListener('langchange', () => {
     if (state.init && state.init.version) document.querySelector('.brand').title = t('深潛 DeepDive v{v}', { v: state.init.version });
   });

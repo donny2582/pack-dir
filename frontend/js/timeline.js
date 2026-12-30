@@ -25,6 +25,7 @@ const TICKS = [[0, '今天'], [1, '1 天'], [3, '3 天'], [7, '1 週'], [14, '2 
   [180, '半年'], [365, '1 年'], [730, '2 年'], [1095, '3 年'], [1825, '5 年'], [3650, '10 年'], [7300, '20 年']];
 /** 地形區的高度（px）；下方刻度文字的高度跟著「Aa」的文字大小放大 */
 const PH = 66;
+/** 下方刻度文字的高度（px），跟著「Aa」的文字大小放大 */
 const LH = () => Math.round(16 * (state.fontScale || 1));
 
 let W = 600;          // 時間軸的寬度（px）
@@ -35,6 +36,7 @@ let folded = false;   // 收成一條細線（只剩上方那一列）
 let dragging = false; // 正在拖拉框選
 let rafPending = false, pendingSel = null; // 拖拉時每個畫面只更新一次
 
+// 時間軸的 SVG 圖層（由下往上疊）：遠處的山脊、光束、地形、被照亮的地形、滑鼠所在那一格、浮標、刻度、拖拉框選
 const svg = d3.select('#tsvg');
 const back = svg.append('path').attr('class', 'tback');    // 遠處的山脊
 const beam = svg.append('rect').attr('class', 'tbeam');    // 框選範圍：從上方照下來的光
@@ -45,8 +47,10 @@ const hoverBar = svg.append('rect').attr('class', 'thover');
 const buoys = svg.append('g').attr('class', 'tbuoys');     // 框選範圍兩端的浮標
 const ticks = svg.append('g').attr('class', 'tticks');
 const gBrush = svg.append('g').attr('class', 'tbrush');   // d3.brushX：拖拉框選（最上層，接收滑鼠）
+/** 拖拉框選（d3.brushX）：範圍先用預設寬度，drawPlot 會依實際寬度更新 */
 const brush = d3.brushX().extent([[0, 0], [W, PH]]).on('start brush end', onBrush);
 gBrush.call(brush); // 先裝上去：時間模式在載入資料前就打開時，drawSelection 也能呼叫 brush.move
+/** 滑鼠移到地形上時的提示框 */
 const tip = $('#tTip');
 
 // ───────── 座標換算 ─────────
@@ -251,6 +255,7 @@ function showTip(x) {
   hoverBar.attr('x', b.x0).attr('y', 0).attr('width', b.x1 - b.x0).attr('height', PH).classed('show', true);
 }
 
+/** 藏起地形上的提示框與那一格的反白 */
 function hideTip() {
   tip.classList.remove('show');
   hoverBar.classed('show', false);
@@ -269,6 +274,7 @@ function applyPreset(p) {
 
 /** 快速選項選單是否開著（main.js 的 Esc 處理用） */
 export function isTimeMenuOpen() { return $('#tMenu').classList.contains('show'); }
+/** 關閉快速選項選單 */
 export function closeTimeMenu() { $('#tMenu').classList.remove('show'); }
 
 /** 在「快速選項」按鈕的上方列出選項（時間軸在畫面最下面，選單往上開） */

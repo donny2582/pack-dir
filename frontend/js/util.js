@@ -57,6 +57,7 @@ export async function api(name, body) {
 }
 
 let toastTimer = 0; // 自動隱藏的計時器；新的訊息會重新計時
+/** 提示訊息的圖示：成功、錯誤、一般 */
 const TOAST_ICON = { ok: '✓', err: '✕', info: 'ℹ' };
 
 /**

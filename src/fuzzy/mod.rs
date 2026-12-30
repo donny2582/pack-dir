@@ -36,6 +36,7 @@ pub enum How {
 }
 
 impl How {
+    /// 給前端的代碼（JSON 的 how 欄位；frontend/js/search.js 依它顯示標籤）
     pub fn name(self) -> &'static str {
         match self {
             How::Exact => "exact",

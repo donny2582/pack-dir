@@ -12,6 +12,7 @@ const lightQuery = matchMedia('(prefers-color-scheme: light)');
 const THEME_NAME = { light: '日間', dark: '夜間', system: '跟隨系統' };
 /** 文字大小的 5 段：代碼 → [名稱（中文原文）, 倍率]（代碼與後端 settings.rs 的 TEXT_SIZES 相同） */
 const SIZES = { s: ['小', 0.9], m: ['標準', 1], l: ['大', 1.15], xl: ['特大', 1.3], xxl: ['超大', 1.5] };
+/** 文字大小由小到大的順序（A−／A＋ 一次移一格） */
 const SIZE_ORDER = ['s', 'm', 'l', 'xl', 'xxl'];
 
 let theme = 'system'; // 使用者選的主題
@@ -105,6 +106,7 @@ export function stepTextSize(delta, toastIt = true) {
 
 /** 選單是否開著（main.js 的 Esc 處理用） */
 export function isDispMenuOpen() { return $('#dispMenu').classList.contains('show'); }
+/** 關閉「Aa」選單 */
 export function closeDispMenu() { $('#dispMenu').classList.remove('show'); }
 
 /** 在「Aa」按鈕下方打開選單（靠右對齊，不超出視窗） */

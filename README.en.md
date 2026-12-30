@@ -173,7 +173,7 @@ For a release build, `tools\build-release.ps1` also removes your user folder pat
 
 ## <a id="version"></a>Version number
 
-Current version: **0.2.0**, following [Semantic Versioning](https://semver.org/) (major.minor.patch). The version is set only in `Cargo.toml` (`version`) and is copied into the exe's file properties, `--version`, and the top right of the screen.
+Current version: **0.3.0**, following [Semantic Versioning](https://semver.org/) (major.minor.patch). The version is set only in `Cargo.toml` (`version`) and is copied into the exe's file properties, `--version`, and the top right of the screen.
 
 Changes in each version are listed in [CHANGELOG.md](CHANGELOG.md) (in Chinese).
 

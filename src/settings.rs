@@ -44,6 +44,7 @@ pub const TIME_SCALES: [&str; 2] = ["log", "lin"];
 pub const GLOW_DAYS: [u32; 4] = [3, 7, 14, 30];
 
 impl Default for Settings {
+    /// 第一次啟動（還沒有設定檔）時的預設值
     fn default() -> Self {
         Settings {
             depth: DEFAULT_DEPTH,

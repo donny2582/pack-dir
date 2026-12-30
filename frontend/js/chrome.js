@@ -66,6 +66,7 @@ export function renderCrumbs() {
 
 /** 「…」展開的選單是否開著（main.js 的 Esc 處理用） */
 export function isCrumbMenuOpen() { return $('#crumbMenu').classList.contains('show'); }
+/** 關閉「…」的選單 */
 export function closeCrumbMenu() { $('#crumbMenu').classList.remove('show'); }
 
 /** 在「…」下方列出被摺疊的層級，按一下就跳到那一層 */

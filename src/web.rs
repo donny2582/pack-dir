@@ -7,8 +7,11 @@ pub const CSP: &str = "default-src 'none'; script-src 'self'; style-src 'self' '
                        img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 // 各類檔案的 Content-Type（ES 模組必須是 JavaScript 類型，瀏覽器才肯執行）
+/// 網頁
 const HTML: &str = "text/html; charset=utf-8";
+/// 樣式表
 const CSS: &str = "text/css; charset=utf-8";
+/// JavaScript（ES 模組）
 const JS: &str = "application/javascript; charset=utf-8";
 
 /// 一個內嵌的網頁檔案。
