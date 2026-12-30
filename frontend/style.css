@@ -692,6 +692,30 @@ label.l { display: block; color: var(--muted); margin: 14px 0 6px; font-size: va
   font: inherit; font-size: var(--f12); color: var(--text); background: var(--panel2);
   border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px;
 }
+/* 第 3 頁：關於（GitHub 原始碼、支持作者一起做公益） */
+.hdlg .habout { font-size: var(--f12); color: var(--text); }
+.hdlg .habout .hsec:first-child { margin-top: 0; }
+.hdlg .habout p { margin: 0 0 6px; }
+.hdlg .hrepo a {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; color: var(--text); text-decoration: none;
+  background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; transition: border-color var(--d-fast), background-color var(--d-fast);
+}
+.hdlg .hrepo a:hover { border-color: var(--accent); background: var(--accent-soft); }
+.hdlg .hrepo svg.ic { width: 1.3em; height: 1.3em; }
+.hdlg .hmuted { color: var(--muted); }
+.hdlg .hpara { line-height: 1.7; }
+/* 捐款連結：每個團體一張小卡（名稱、做什麼、網域），兩欄 */
+.hdlg .hgive { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0 10px; }
+.hdlg .hgive a {
+  display: flex; flex-direction: column; gap: 2px; padding: 8px 11px; color: var(--text); text-decoration: none;
+  background: var(--panel2); border: 1px solid var(--border); border-left: 3px solid var(--ok); border-radius: 0 8px 8px 0;
+  transition: border-color var(--d-fast), background-color var(--d-fast);
+}
+.hdlg .hgive a:hover { border-color: var(--ok); background: var(--ok-soft); }
+.hdlg .hgive b { font-size: var(--f13); }
+.hdlg .hgive span { color: var(--muted); }
+.hdlg .hgive small { color: var(--subtle); font-size: calc(11px * var(--fs)); }
+@media (max-width: 640px) { .hdlg .hgive { grid-template-columns: minmax(0, 1fr); } }
 /* 下方：上一頁、圓點、頁碼、下一頁 */
 .hdlg .hfoot { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
 .hdlg .hdots { display: inline-flex; gap: 6px; margin-left: auto; }

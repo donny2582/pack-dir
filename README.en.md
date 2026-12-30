@@ -21,6 +21,7 @@ Author: XiangYun · Source: <https://github.com/donny2582/pack-dir> · [Latest r
 - [Build](#build)
 - [Version number](#version)
 - [License](#license)
+- [Support the author](#support)
 - [Architecture docs](#architecture)
 
 ## <a id="download"></a>Download, update and roll back
@@ -84,7 +85,7 @@ The program runs a tiny local web server on `127.0.0.1` and opens the chart in y
 | Click an extension in the legend (bottom right) | Filter: only that type keeps its color, with a thin bright outline; the rest fade but stay in place. Click several to combine them, click again to remove one, and hover a row to preview it |
 | "…" in the path bar | A long path folds its middle levels into "…"; click it to jump to one of them |
 | Globe at the top right | Switch the language (see [Language](#language)) |
-| "?" at the top right (or press ?) | Help: page 1 explains the screen and what clicks do, page 2 lists the shortcuts |
+| "?" at the top right (or press ?) | Help: page 1 explains the screen and what clicks do, page 2 lists the shortcuts, and page 3 (About) has the GitHub address and the [charity donation links](#support) |
 | "Aa" at the top right | Display settings: Dark / Light / System theme and five text sizes (90% to 150%) |
 | Ctrl + = / Ctrl + − / Ctrl + 0 | Larger text / smaller text / normal text |
 | Ctrl + F | Go to the search box |
@@ -194,6 +195,21 @@ This project is licensed under the [PolyForm Noncommercial License 1.0.0](LICENS
 Required Notice: Copyright (c) 2026 XiangYun (https://github.com/donny2582/pack-dir)
 
 The exe also includes components written by others: D3.js (ISC) and several Rust crates (MIT / Apache-2.0 and others). They keep their own permissive licenses and are not limited by the noncommercial terms above; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for their notices.
+
+[↑ Back to contents](#toc)
+
+## <a id="support"></a>Support the author: do some good together
+
+DeepDive is a free little tool. If it saves you time sorting out your files, then instead of buying the author a coffee, pass that kindness on to people who need it more. Each of the charities below takes online donations of any size. Every bit of support makes society a little better, and that is the best encouragement the author could ask for. Let's do some good together!
+
+| Charity | What it does | Donation page |
+|---|---|---|
+| Taiwan Fund for Children and Families (家扶基金會) | Helps children and families in financial need | <https://www.ccf.org.tw/support/project> |
+| Syin-Lu Social Welfare Foundation (心路基金會) | Services for people with intellectual disabilities | <https://www.syinlu.org.tw/donation/english/donate> |
+| Modern Women's Foundation (現代婦女基金會) | Supports survivors of domestic and sexual violence, and works for women's and children's rights | <https://www.38.org.tw/donation/method> |
+| Public Television Service, PTS Friends (公共電視) | Supports public broadcasting | <https://friends.pts.org.tw/donation?tab=%E7%B4%94%E6%8D%90%E6%AC%BE> |
+
+Donations go straight to each charity. The same links are in the program under "?" → "About".
 
 [↑ Back to contents](#toc)
 

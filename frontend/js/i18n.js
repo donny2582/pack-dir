@@ -175,6 +175,25 @@ const EN = {
   '這份說明': 'This help',
   '打開／關閉': 'Open / close',
   '換頁': 'Switch page',
+  // 操作說明（第 3 頁：關於）
+  '關於': 'About',
+  '第 3 頁': 'Page 3',
+  '原始碼': 'Source code',
+  '作者：XiangYun。問題回報、建議與商業授權，請在 GitHub 開 issue。':
+    'Author: XiangYun. For bug reports, suggestions or a commercial license, open an issue on GitHub.',
+  '支持作者，一起來做公益': 'Support the author: do some good together',
+  '深潛是一個免費的小工具。如果它幫你省下了整理檔案的時間，與其請作者喝杯咖啡，不如把這份心意送給更需要幫助的人。下面這幾個公益團體都可以線上捐款，金額多少都好，你的每一份支持都會讓社會變得更好一點，這也是對作者最好的鼓勵。一起來做公益吧！':
+    'DeepDive is a free little tool. If it saves you time sorting out your files, then instead of buying the author a coffee, pass that kindness on to people who need it more. Each of the charities below takes online donations of any size. Every bit of support makes society a little better, and that is the best encouragement the author could ask for. Let\'s do some good together!',
+  '家扶基金會': 'Taiwan Fund for Children and Families',
+  '扶助經濟弱勢的兒童與家庭': 'Helps children and families in financial need',
+  '心路基金會': 'Syin-Lu Social Welfare Foundation',
+  '為智能障礙者提供服務': 'Services for people with intellectual disabilities',
+  '現代婦女基金會': 'Modern Women\'s Foundation',
+  '協助家暴與性暴力的受害者，推動婦女與兒童人權': 'Supports survivors of domestic and sexual violence, and works for women\'s and children\'s rights',
+  '公共電視（公視之友）': 'Public Television Service (PTS Friends)',
+  '支持公共媒體': 'Supports public broadcasting',
+  '連結會用瀏覽器開啟各團體官方的捐款頁面；捐款直接交給該團體，本程式不會收集任何資料。':
+    'The links open each charity\'s official donation page in your browser. Donations go straight to the charity; this program collects no data.',
   '‹ 上一頁': '‹ Back',
   '下一頁 ›': 'Next ›',
   '完成': 'Done',
