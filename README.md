@@ -4,6 +4,8 @@ Windows 專用、離線運作的單檔工具（約 1 MB）。以 D3.js Circle Pa
 畫面上的名稱是「深潛 DeepDive」；exe 檔名、設定檔位置（`%APPDATA%\CircleViz`）與 repo 名稱仍是原本的 `circle_viz`／`pack-dir`。
 平常完全不連網路；只有在版本視窗按下「檢查 GitHub 上的版本」或安裝某個版本時，才會連到 GitHub。
 
+[English README（README.en.md）](README.en.md)
+
 作者：XiangYun · 原始碼：<https://github.com/donny2582/pack-dir> · [下載最新版](https://github.com/donny2582/pack-dir/releases/latest) · 授權：[PolyForm Noncommercial 1.0.0](#license)（非商業）
 
 ## <a id="toc"></a>目錄
@@ -100,7 +102,7 @@ src/
   config.rs        可調整的常數（預設深度、節點上限、逾時秒數…）
   cli.rs           命令列參數與路徑整理（處理 "C:\資料夾\" 這類引號問題）
   settings.rs      使用者設定（%APPDATA%\CircleViz\settings.json）
-  i18n.rs          後端訊息的語言（tr()、trf!；跟著網頁的介面語言）
+  i18n.rs          後端訊息、訊息視窗與右鍵選單的語言（tr()、trf!；跟著網頁的介面語言）
   app.rs           程式狀態：掃描工作、分頁心跳與自動結束
   scan/mod.rs      走訪資料夾、建立節點樹
   scan/aggregate.rs  節點太多時依大小優先展開、合併、收合
@@ -146,6 +148,7 @@ assets/
   app.ico          由 tools\make_icon.ps1 產生
 build.rs           編譯前把圖示（assets\app.ico）與版本資訊嵌進 exe
 CHANGELOG.md       各版本的變更紀錄
+README.en.md       英文版說明（下載、使用、右鍵選單、編譯、授權；架構文件只有中文版）
 LICENSE            授權條款：PolyForm Noncommercial License 1.0.0（見〈授權〉）
 THIRD_PARTY_LICENSES.md  exe 裡包含的第三方元件（D3.js、Rust 套件）與它們的授權
 tools/
@@ -199,7 +202,7 @@ cargo build --release
 | 點背景 | 回上一層（有選取時，點背景先取消選取） |
 | Backspace | 回上一層，並選取剛才所在的資料夾（接著按方向鍵就能從它繼續移動） |
 | 路徑列的「…」 | 路徑太長時中間的層級會摺疊起來，按「…」列出被摺疊的層級，點一下跳到那一層 |
-| 右上角的地球圖示 | 切換介面語言：中文或 English（小選單裡選；地球右下角的小標籤寫目前的語言「中」或「EN」）。畫面上的文字當場換掉，目前的資料夾、選取與篩選都保留；英文介面的名稱是「DeepDive」，日期寫成 2024-03-02。選擇記在設定檔；還沒選過時跟著 Windows 的顯示語言（中文 Windows 是中文，其他是英文）。檔案與資料夾名稱不會翻譯；Windows 的訊息視窗與右鍵選單目前還是中文 |
+| 右上角的地球圖示 | 切換介面語言：中文或 English（小選單裡選；地球右下角的小標籤寫目前的語言「中」或「EN」）。畫面上的文字當場換掉，目前的資料夾、選取與篩選都保留；英文介面的名稱是「DeepDive」，日期寫成 2024-03-02。選擇記在設定檔；還沒選過時跟著 Windows 的顯示語言（中文 Windows 是中文，其他是英文）。檔案與資料夾名稱不會翻譯。exe 的 Windows 訊息視窗（例如 `--install` 之後跳出的）與檔案總管右鍵選單也跟著這個語言 |
 | 右上角的「?」（或按 ?） | 操作說明，兩頁：第 1 頁「畫面與滑鼠」是畫面示意圖（編號對應各區域的說明）、滑鼠點擊的差異（資料夾、檔案、虛線圓分別會怎樣）、圓圈的樣子；第 2 頁「快捷鍵」。用上方的分頁、下方的上一頁／下一頁或圓點、鍵盤 ←→ 換頁；Esc、再按一次 ?、✕ 或點外面關閉，再打開時停在上次看的那一頁。在搜尋框裡打 ? 不會打開 |
 | 右上角的「Aa」 | 顯示設定：上半部是外觀（夜間、日間、系統；「系統」跟隨 Windows 的深淺色設定，切換時立刻跟著變），下半部是文字大小（按 A−／A＋ 一次一段，或直接點中間的 5 個圓點：小 90%、標準 100%、大 115%、特大 130%、超大 150%，圖上的標籤也跟著放大），附預覽與「還原預設」；選擇會記在設定檔 |
 | Ctrl＋＝／Ctrl＋－／Ctrl＋0 | 放大一段／縮小一段／還原標準文字大小（取代瀏覽器的縮放：瀏覽器的縮放每次啟動都會重設） |
@@ -245,9 +248,9 @@ cargo build --release
 .\circle_viz.exe --uninstall    # 移除
 ```
 
-選單上的文字是「以深潛檢視」。舊版裝的選單（「以圓圈架構圖檢視」）不用重裝：選單指向的 exe 啟動時，會自己把文字更新成新的名稱（`shell::refresh_menu_text()`，只改自己的那幾筆）。
+選單上的文字跟著介面語言：中文是「以深潛檢視」，英文是「View in DeepDive」。舊版裝的選單（「以圓圈架構圖檢視」）或切換語言之後都不用重裝：選單指向的 exe 啟動時、以及在程式裡切換語言時，會自己把文字更新成目前的名稱與語言（`shell::refresh_menu_text()`，只改自己的那幾筆）。
 
-方法二：先用記事本把 `install_context_menu.reg` 裡的範例路徑 `C:\\Tools\\circle_viz\\circle_viz.exe` 改成 exe 實際的位置，再雙擊它；移除時雙擊 `uninstall_context_menu.reg`。
+方法二：先用記事本把 `install_context_menu.reg` 裡的範例路徑 `C:\\Tools\\circle_viz\\circle_viz.exe` 改成 exe 實際的位置，再雙擊它（要英文選單時，把 `@="以深潛檢視"` 改成 `@="View in DeepDive"`）；移除時雙擊 `uninstall_context_menu.reg`。
 
 Windows 11 的新式右鍵選單不會顯示這類項目，請在「顯示其他選項」（或 Shift+右鍵）裡找。
 寫入哪些登錄機碼，見〈[shell.rs：檔案總管整合](#be-shell)〉。
@@ -331,6 +334,7 @@ exe 裡也包含別人寫的元件：D3.js（ISC）與數個 Rust 套件（MIT�
 circle_viz.exe [路徑]
  │
  ├─ cli::parse()                 解析參數（修正 "C:\資料夾\" 的引號問題）
+ ├─ i18n::set()                  訊息的語言：設定檔裡選過的，或 Windows 的顯示語言（--help 等的訊息視窗也用它）
  ├─ --help / --version       →  顯示用法或版本號後結束
  ├─ --install / --uninstall  →  shell::install_menu() / uninstall_menu()，顯示結果後結束
  ├─ update::init()               記下 exe 位置，刪掉上次更新留下的舊版 exe
@@ -379,7 +383,7 @@ circle_viz.exe [路徑]
 | `STARTUP_TIMEOUT_MANUAL` | 600 秒 | 自動開瀏覽器失敗、要使用者手動開網址時的等待時間 |
 | `UPDATE_REPO` | `donny2582/pack-dir` | 版本視窗查詢與下載的 GitHub repo |
 | `UPDATE_ASSET` | `circle_viz.exe` | GitHub Release 裡附的 exe 檔名 |
-| `USAGE` | 文字 | `--help` 的說明 |
+| `USAGE` `USAGE_EN` | 文字 | `--help` 的說明（中文、英文；依介面語言挑一個） |
 
 #### <a id="be-cli"></a>2.3 `cli.rs`：命令列參數
 
@@ -632,12 +636,12 @@ Query
 
 | 項目 | 說明 |
 |---|---|
-| `MENU_TEXT` | 選單文字「以深潛檢視」 |
+| `menu_text()` | 選單文字，跟著介面語言：「以深潛檢視」或「View in DeepDive」 |
 | `MENU_KEYS` | `HKCU\Software\Classes\` 底下的 `Directory\shell\CircleViz`（`%1`）、`Directory\Background\shell\CircleViz`（`%V`）、`Drive\shell\CircleViz`（`%1`） |
 | `reveal_in_explorer(path)` | 用 `explorer /select,"路徑"` 開啟並反白（用 `raw_arg` 自己組引號）；磁碟機根目錄直接開啟 |
 | `install_menu()` | 在三個機碼寫入選單文字、`Icon`（exe 路徑）與 `command`（`"exe" "%1"`） |
 | `uninstall_menu()` | 刪除三個機碼 |
-| `refresh_menu_text()` | 啟動時呼叫：三個機碼的 `command` 指向目前這個 exe 時，把選單文字改成 `MENU_TEXT`（改名後不必重新安裝）；沒裝或指向別的 exe 時不動 |
+| `refresh_menu_text()` | 啟動時與切換語言時（`/api/display` 的 `lang`）呼叫：三個機碼的 `command` 指向目前這個 exe 時，把選單文字改成 `menu_text()`（改名或換語言後不必重新安裝）；沒裝或指向別的 exe 時不動 |
 | `shortcuts()` | 資料夾瀏覽器的捷徑：桌面、文件、下載（Known Folder API，支援 OneDrive 重新導向）與使用者資料夾 |
 
 #### <a id="be-win"></a>2.12 `win.rs`：Win32 API
@@ -648,7 +652,8 @@ Query
 |---|---|---|
 | `is_hidden(meta)` | 檔案屬性 | 隱藏或系統檔 |
 | `shell_open(target)` | `CoInitializeEx` + `ShellExecuteW` | 用預設程式開啟；沒有關聯程式時改用「開啟方式」（`openas`） |
-| `message_box(text, error)` | `MessageBoxW` | Release 版的訊息對話框（標題列是「深潛 DeepDive」） |
+| `message_box(text, error)` | `MessageBoxW` | Release 版的訊息對話框（標題列是「深潛 DeepDive」，英文是「DeepDive」） |
+| `ui_lang_is_chinese()` | `GetUserDefaultUILanguage` | Windows 的顯示語言是不是中文（還沒選過介面語言時用來決定預設值） |
 | `known_folder(id)` | `SHGetKnownFolderPath` + `CoTaskMemFree` | 取得桌面、文件、下載的實際位置 |
 | `logical_drives()` | `GetLogicalDrives` | 所有磁碟機，例如 `["C:\", "D:\"]` |
 | `reg_set(sub, name, value)` | `RegCreateKeyExW` + `RegSetValueExW` | 在 `HKEY_CURRENT_USER` 寫入字串值 |
@@ -728,7 +733,7 @@ Query
 | `/api/open` | POST | `{seq, id}` | 用預設程式開啟節點 |
 | `/api/reveal` | POST | `{seq, id}` | 在檔案總管中反白；合併節點改開所在資料夾 |
 | `/api/info` | POST | `{seq, id}` | 資訊卡用：`{path, exists, mtime, merged}`；`mtime` 是 1970 年起的毫秒數（掃描結果的 `t` 是掃描當時的時間，資訊卡在點選時再查一次最新的） |
-| `/api/display` | POST | `{theme?, textSize?, timeMode?, timeScale?, glowDays?, lang?}`（`light`／`dark`／`system`；`s`／`m`／`l`／`xl`／`xxl`；`true`／`false`；`log`／`lin`；3／7／14／30；`zh`／`en`） | 記住外觀主題、文字大小、時間模式與介面語言（只改有給的欄位）；`lang` 也會立刻切換後端訊息的語言 |
+| `/api/display` | POST | `{theme?, textSize?, timeMode?, timeScale?, glowDays?, lang?}`（`light`／`dark`／`system`；`s`／`m`／`l`／`xl`／`xxl`；`true`／`false`；`log`／`lin`；3／7／14／30；`zh`／`en`） | 記住外觀主題、文字大小、時間模式與介面語言（只改有給的欄位）；`lang` 也會立刻切換後端訊息的語言，並更新裝好的右鍵選單文字 |
 | `/api/releases` | POST | `{}` | 連到 GitHub 取得版本清單：`current` `repo` `releasesPage` `exe` `releases[{tag,date,pre,notes,page,size,installable,cmp}]`；連不上時 502 |
 | `/api/update` | POST | `{tag}` | 下載、驗證並安裝該版本（更新或退版）；失敗時 502 |
 | `/api/restart` | POST | `{}` | 以新安裝的版本重新啟動，接著目前的程式結束 |
@@ -997,7 +1002,7 @@ Query
 | 副檔名配色、開啟前要確認的副檔名 | `frontend/js/colors.js` | [5.2](#fe-modules) |
 | 圓圈大小、間距、可見數量 | `frontend/js/viz.js` 的 `buildHierarchy`、`frontend/js/state.js` 的常數 | [5.1](#fe-state)、[5.2](#fe-modules) |
 | 左鍵／右鍵動作、提示框內容 | `frontend/js/interact.js` | [5.2](#fe-modules) |
-| 右鍵選單的文字或位置 | `src/shell.rs` 的 `MENU_TEXT`、`MENU_KEYS` | [2.11](#be-shell) |
+| 右鍵選單的文字或位置 | `src/shell.rs` 的 `menu_text()`、`MENU_KEYS` | [2.11](#be-shell) |
 | 介面文字或英文翻譯 | 程式裡寫中文原文並用 `t()` 包起來，再到 `frontend/js/i18n.js` 的 `EN` 加上「中文 → 英文」；index.html 的固定文字只要加 `EN`。後端訊息用 `src/i18n.rs` 的 `tr()`／`trf!` 寫中英兩句。切到英文後，主控台的 `window.__i18nMissing` 會列出還沒翻譯的字串 | [5.2](#fe-modules) |
 | exe 圖示 | `tools/make_icon.ps1` 產生 `assets/app.ico`，再重新編譯 | [2.14](#be-build)、[更換 exe 圖示](#icon) |
 | 版本號、作者 | `Cargo.toml` 的 `version`、`authors` | [版本號](#version) |

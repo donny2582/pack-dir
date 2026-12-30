@@ -199,12 +199,12 @@ fn replace_exe(data: &[u8]) -> Result<PathBuf, String> {
     let old_path = free_old_path(dir, &stem);
     if let Err(e) = std::fs::rename(&exe, &old_path) {
         let _ = std::fs::remove_file(&new_path);
-        return Err(format!("無法替換程式（{e}）"));
+        return Err(crate::trf!("無法替換程式（{e}）", "Cannot replace the program ({e})"));
     }
     if let Err(e) = std::fs::rename(&new_path, &exe) {
         let _ = std::fs::rename(&old_path, &exe); // 還原
         let _ = std::fs::remove_file(&new_path);
-        return Err(format!("無法替換程式（{e}）"));
+        return Err(crate::trf!("無法替換程式（{e}）", "Cannot replace the program ({e})"));
     }
     Ok(exe)
 }

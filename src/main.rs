@@ -62,13 +62,17 @@ use util::{notify, spawn};
 /// 4. 處理請求直到所有分頁都關閉（或逾時），然後結束。
 fn main() {
     let cli = cli::parse();
+    // 訊息視窗、右鍵選單與後端訊息的語言：設定檔裡選過的，或第一次啟動時跟著 Windows 的顯示語言
+    // （要在 --help、--install 等之前設定，它們的訊息視窗也要用這個語言）
+    i18n::set(settings::Settings::load().effective_lang());
     if cli.help {
-        notify(config::USAGE, false);
+        notify(i18n::tr(config::USAGE, config::USAGE_EN), false);
         return;
     }
     if cli.version {
         // 版本號來自 Cargo.toml（編譯時由 cargo 提供）
-        notify(&format!("circle_viz {}", env!("CARGO_PKG_VERSION")), false);
+        let v = env!("CARGO_PKG_VERSION");
+        notify(&trf!("深潛 DeepDive v{v}（circle_viz.exe）", "DeepDive v{v} (circle_viz.exe)"), false);
         return;
     }
     // 安裝／移除右鍵選單：寫完登錄檔就結束，不啟動伺服器
@@ -83,9 +87,7 @@ fn main() {
 
     // 記下 exe 的位置，並刪掉上次更新或退版留下的舊版 exe
     update::init();
-    // 後端訊息的語言：設定檔裡選過的，或第一次啟動時跟著 Windows 的顯示語言
-    i18n::set(settings::Settings::load().effective_lang());
-    // 右鍵選單已經裝好時，把選單文字更新成新的名稱（「以深潛檢視」）
+    // 右鍵選單已經裝好時，把選單文字更新成目前的名稱與語言（「以深潛檢視」或「View in DeepDive」）
     shell::refresh_menu_text();
 
     let initial = cli::resolve_initial(&cli.paths);
@@ -93,12 +95,12 @@ fn main() {
     let server = match Server::http("127.0.0.1:0") {
         Ok(s) => s,
         Err(e) => {
-            notify(&format!("無法啟動本機伺服器：{e}"), true);
+            notify(&trf!("無法啟動本機伺服器：{e}", "Cannot start the local server: {e}"), true);
             return;
         }
     };
     let Some(port) = server.server_addr().to_ip().map(|a| a.port()) else {
-        notify("無法取得本機伺服器的埠號。", true);
+        notify(i18n::tr("無法取得本機伺服器的埠號。", "Cannot get the local server's port."), true);
         return;
     };
     let app = Arc::new(App::new(port, initial, cli.no_browser));
@@ -120,7 +122,13 @@ fn main() {
         spawn(move || {
             if let Err(e) = win::shell_open(OsStr::new(&url)) {
                 app2.extend_startup_timeout();
-                notify(&format!("無法自動開啟瀏覽器（{e}）。\n請手動在瀏覽器開啟這個網址：\n\n{url}"), true);
+                notify(
+                    &trf!(
+                        "無法自動開啟瀏覽器（{e}）。\n請手動在瀏覽器開啟這個網址：\n\n{url}",
+                        "Cannot open the browser automatically ({e}).\nOpen this address in your browser yourself:\n\n{url}"
+                    ),
+                    true,
+                );
             }
         });
     }

@@ -108,7 +108,7 @@ pub fn shell_open(target: &OsStr) -> Result<(), String> {
 /// 顯示訊息對話框（Release 版沒有主控台，用它來顯示結果與錯誤）。會等使用者按「確定」才返回。
 pub fn message_box(text: &str, error: bool) {
     let t = wide(OsStr::new(text));
-    let c = wide(OsStr::new("深潛 DeepDive")); // 對話框標題列（程式在畫面上的名稱）
+    let c = wide(OsStr::new(crate::i18n::tr("深潛 DeepDive", "DeepDive"))); // 對話框標題列（程式在畫面上的名稱）
     let icon = if error { 0x10 } else { 0x40 }; // MB_ICONERROR / MB_ICONINFORMATION
     // MB_SETFOREGROUND | MB_TOPMOST
     unsafe { MessageBoxW(null_mut(), t.as_ptr(), c.as_ptr(), icon | 0x0001_0000 | 0x0004_0000) };
@@ -163,7 +163,7 @@ pub fn reg_set(sub: &str, name: Option<&str>, value: &OsStr) -> Result<(), Strin
     // KEY_WRITE = 0x20006
     let rc = unsafe { RegCreateKeyExW(hkcu(), sub_w.as_ptr(), 0, null(), 0, 0x0002_0006, null(), &mut key, null_mut()) };
     if rc != 0 {
-        return Err(format!("無法建立登錄機碼 HKCU\\{sub}（錯誤碼 {rc}）"));
+        return Err(crate::trf!("無法建立登錄機碼 HKCU\\{sub}（錯誤碼 {rc}）", "Cannot create the registry key HKCU\\{sub} (error {rc})"));
     }
     let name_w = name.map(|n| wide(OsStr::new(n)));
     let data = wide(value);
@@ -173,7 +173,7 @@ pub fn reg_set(sub: &str, name: Option<&str>, value: &OsStr) -> Result<(), Strin
     };
     unsafe { RegCloseKey(key) };
     if rc != 0 {
-        return Err(format!("無法寫入登錄值 HKCU\\{sub}（錯誤碼 {rc}）"));
+        return Err(crate::trf!("無法寫入登錄值 HKCU\\{sub}（錯誤碼 {rc}）", "Cannot write the registry value HKCU\\{sub} (error {rc})"));
     }
     Ok(())
 }
@@ -205,7 +205,7 @@ pub fn reg_delete_tree(sub: &str) -> Result<(), String> {
     unsafe { RegDeleteKeyW(hkcu(), sub_w.as_ptr()) }; // 確保機碼本身也刪掉；不存在時會失敗，忽略
     if rc != 0 && rc != 2 {
         // 2 = ERROR_FILE_NOT_FOUND
-        return Err(format!("無法刪除登錄機碼 HKCU\\{sub}（錯誤碼 {rc}）"));
+        return Err(crate::trf!("無法刪除登錄機碼 HKCU\\{sub}（錯誤碼 {rc}）", "Cannot delete the registry key HKCU\\{sub} (error {rc})"));
     }
     Ok(())
 }

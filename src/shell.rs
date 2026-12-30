@@ -7,8 +7,10 @@ use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// 右鍵選單上顯示的文字（改了之後，已經裝好的選單會在下次啟動時由 refresh_menu_text 更新）
-const MENU_TEXT: &str = "以深潛檢視";
+/// 右鍵選單上顯示的文字，跟著介面語言（改了之後，已經裝好的選單會在下次啟動或切換語言時由 refresh_menu_text 更新）
+pub fn menu_text() -> &'static str {
+    crate::i18n::tr("以深潛檢視", "View in DeepDive")
+}
 /// (登錄機碼, 路徑參數)：對資料夾或磁碟機按右鍵用 %1，在資料夾空白處按右鍵用 %V。
 const MENU_KEYS: [(&str, &str); 3] = [
     (r"Software\Classes\Directory\shell\CircleViz", "%1"),
@@ -39,10 +41,11 @@ pub fn reveal_in_explorer(path: &Path) -> Result<(), String> {
 
 /// 加入右鍵選單（寫入 HKEY_CURRENT_USER，指向 exe 目前的位置）。
 pub fn install_menu() -> Result<String, String> {
-    let exe = std::env::current_exe().map_err(|e| format!("無法取得程式路徑：{e}"))?;
+    let exe = std::env::current_exe().map_err(|e| crate::trf!("無法取得程式路徑：{e}", "Cannot get the program's path: {e}"))?;
+    let text = menu_text();
     for (key, placeholder) in MENU_KEYS {
         // 機碼的預設值 = 選單上顯示的文字
-        win::reg_set(key, None, OsStr::new(MENU_TEXT))?;
+        win::reg_set(key, None, OsStr::new(text))?;
         win::reg_set(key, Some("Icon"), exe.as_os_str())?; // 選單項目旁顯示 exe 的圖示
         // command 子機碼 = 要執行的命令，例如 "C:\...\circle_viz.exe" "%1"（%1／%V 由檔案總管換成實際路徑）
         let mut cmd = OsString::from("\"");
@@ -50,14 +53,15 @@ pub fn install_menu() -> Result<String, String> {
         cmd.push(format!("\" \"{placeholder}\""));
         win::reg_set(&format!(r"{key}\command"), None, &cmd)?;
     }
-    Ok(format!(
-        "已加入檔案總管右鍵選單：「{MENU_TEXT}」。\n\n程式位置：{}\n之後若搬移 exe，請在新位置重新執行 --install。\n\nWindows 11 請在右鍵選單的「顯示其他選項」裡找到它。",
+    Ok(crate::trf!(
+        "已加入檔案總管右鍵選單：「{text}」。\n\n程式位置：{}\n之後若搬移 exe，請在新位置重新執行 --install。\n\nWindows 11 請在右鍵選單的「顯示其他選項」裡找到它。",
+        "Added to the File Explorer right-click menu: \"{text}\".\n\nProgram location: {}\nIf you move the exe later, run --install again from the new location.\n\nOn Windows 11, look under \"Show more options\" in the right-click menu.",
         exe.display()
     ))
 }
 
-/// 啟動時呼叫：右鍵選單已經裝好、而且指向的就是這個 exe 時，把選單文字更新成目前的 MENU_TEXT
-/// （程式改名後不必重新執行 --install）。只動自己的那幾筆（HKCU，不需要系統管理員權限）；
+/// 啟動時與切換語言時呼叫：右鍵選單已經裝好、而且指向的就是這個 exe 時，把選單文字更新成目前的 menu_text()
+/// （程式改名或換語言後不必重新執行 --install）。只動自己的那幾筆（HKCU，不需要系統管理員權限）；
 /// 沒裝、或指向別的 exe（例如另一份 circle_viz.exe）時什麼都不做。失敗時靜默忽略。
 pub fn refresh_menu_text() {
     let Ok(exe) = std::env::current_exe() else { return };
@@ -67,8 +71,9 @@ pub fn refresh_menu_text() {
         if !cmd.to_string_lossy().to_lowercase().contains(&exe_l) {
             continue;
         }
-        if win::reg_get(key, None).as_deref() != Some(OsStr::new(MENU_TEXT)) {
-            let _ = win::reg_set(key, None, OsStr::new(MENU_TEXT));
+        let text = menu_text();
+        if win::reg_get(key, None).as_deref() != Some(OsStr::new(text)) {
+            let _ = win::reg_set(key, None, OsStr::new(text));
         }
     }
 }
@@ -78,7 +83,7 @@ pub fn uninstall_menu() -> Result<String, String> {
     for (key, _) in MENU_KEYS {
         win::reg_delete_tree(key)?;
     }
-    Ok("已移除檔案總管右鍵選單。".into())
+    Ok(crate::i18n::tr("已移除檔案總管右鍵選單。", "Removed the File Explorer right-click menu.").into())
 }
 
 /// 資料夾瀏覽器上方的捷徑：桌面、文件、下載、使用者資料夾。

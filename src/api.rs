@@ -225,9 +225,10 @@ fn set_display(app: &Arc<App>, body: &str) -> (u16, Value) {
     {
         return bad_request();
     }
-    // 換語言時，之後的後端訊息（錯誤、掃描失敗等）也跟著換
+    // 換語言時，之後的後端訊息（錯誤、掃描失敗等）也跟著換；裝好的右鍵選單文字也改成這個語言
     if let Some(l) = r.lang.as_deref() {
         crate::i18n::set(l);
+        crate::shell::refresh_menu_text();
     }
     app.update_settings(|s| {
         if let Some(t) = r.theme {

@@ -30,10 +30,10 @@ pub const UPDATE_REPO: &str = "donny2582/pack-dir";
 /// GitHub Release 裡附的 exe 檔名
 pub const UPDATE_ASSET: &str = "circle_viz.exe";
 
-/// `--help` 顯示的說明（Release 版以對話框顯示）
+/// `--help` 顯示的說明（Release 版以對話框顯示）；英文版是 USAGE_EN
 pub const USAGE: &str = "用法：
   circle_viz.exe [資料夾路徑]
-      開啟圓圈架構圖。帶路徑時直接掃描；不帶路徑時先顯示設定畫面。
+      開啟深潛 DeepDive，以圓圈圖檢視資料夾。帶路徑時直接掃描；不帶路徑時先顯示設定畫面。
 
   circle_viz.exe --install
       加入檔案總管右鍵選單（只影響目前使用者，不需要系統管理員權限）。
@@ -46,3 +46,20 @@ pub const USAGE: &str = "用法：
 
   circle_viz.exe --version
       顯示版本號。";
+
+/// `--help` 的英文版
+pub const USAGE_EN: &str = "Usage:
+  circle_viz.exe [folder path]
+      Open DeepDive to view a folder as circles. With a path it scans right away; without one it shows the settings screen first.
+
+  circle_viz.exe --install
+      Add the File Explorer right-click menu (current user only; no administrator rights needed).
+
+  circle_viz.exe --uninstall
+      Remove the right-click menu.
+
+  circle_viz.exe --no-browser
+      Do not open the browser; only print the address (for debugging).
+
+  circle_viz.exe --version
+      Show the version number.";
