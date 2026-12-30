@@ -144,6 +144,8 @@ button.busy::before {
 #topbar > * { position: relative; z-index: 1; } /* 按鈕與文字在海浪上面 */
 .brand { font-weight: 600; white-space: nowrap; }
 .brand b { color: var(--accent); }
+/* 名稱「深潛 DeepDive」的英文部分：字重輕一點、顏色淡一點，讓中文是主角 */
+.brand-en { font-weight: 500; color: var(--muted); letter-spacing: .02em; }
 /* 路徑列：放不下時，chrome.js 會把中間的層級摺疊成「…」，永遠看得到根目錄與目前的資料夾 */
 #crumbs { display: flex; align-items: center; gap: 2px; min-width: 140px; flex: 1 1 220px; overflow: hidden; white-space: nowrap; }
 #crumbs a, #crumbs .more {

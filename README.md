@@ -1,6 +1,7 @@
-# circle_viz：資料夾圓圈架構圖
+# 深潛 DeepDive（circle_viz）：資料夾圓圈架構圖
 
 Windows 專用、離線運作的單檔工具（約 1 MB）。以 D3.js Circle Packing 把資料夾畫成圓圈圖，依副檔名配色。
+畫面上的名稱是「深潛 DeepDive」；exe 檔名、設定檔位置（`%APPDATA%\CircleViz`）與 repo 名稱仍是原本的 `circle_viz`／`pack-dir`。
 平常完全不連網路；只有在版本視窗按下「檢查 GitHub 上的版本」或安裝某個版本時，才會連到 GitHub。
 
 作者：XiangYun · 原始碼：<https://github.com/donny2582/pack-dir> · [下載最新版](https://github.com/donny2582/pack-dir/releases/latest)
@@ -247,7 +248,7 @@ Windows 11 的新式右鍵選單不會顯示這類項目，請在「顯示其他
 |---|---|
 | exe 的檔案資訊 | 在 `circle_viz.exe` 上按右鍵 →「內容」→「詳細資料」：檔案版本、產品版本、產品名稱 |
 | 命令列 | `circle_viz.exe --version` |
-| 畫面 | 右上角兩行：上面是版本號、下面是「author: XiangYun」（作者來自 `Cargo.toml` 的 `authors`；按一下開啟版本視窗）；滑鼠停在左上角「圓圈架構圖」上 |
+| 畫面 | 右上角兩行：上面是版本號、下面是「author: XiangYun」（作者來自 `Cargo.toml` 的 `authors`；按一下開啟版本視窗）；滑鼠停在左上角「深潛 DeepDive」上 |
 | API | `/api/init` 回應的 `version`、`author` 欄位 |
 
 發佈新版本的步驟（需要已登入的 [GitHub CLI](https://cli.github.com/)）：
@@ -601,7 +602,7 @@ Query
 |---|---|---|
 | `is_hidden(meta)` | 檔案屬性 | 隱藏或系統檔 |
 | `shell_open(target)` | `CoInitializeEx` + `ShellExecuteW` | 用預設程式開啟；沒有關聯程式時改用「開啟方式」（`openas`） |
-| `message_box(text, error)` | `MessageBoxW` | Release 版的訊息對話框 |
+| `message_box(text, error)` | `MessageBoxW` | Release 版的訊息對話框（標題列是「深潛 DeepDive」） |
 | `known_folder(id)` | `SHGetKnownFolderPath` + `CoTaskMemFree` | 取得桌面、文件、下載的實際位置 |
 | `logical_drives()` | `GetLogicalDrives` | 所有磁碟機，例如 `["C:\", "D:\"]` |
 | `reg_set(sub, name, value)` | `RegCreateKeyExW` + `RegSetValueExW` | 在 `HKEY_CURRENT_USER` 寫入字串值 |

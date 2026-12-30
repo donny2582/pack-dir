@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>資料夾圓圈架構圖</title>
+<title>深潛 DeepDive</title>
 <!-- 分頁圖示：直接內嵌的 SVG（幾個彩色圓圈），不需要另外的檔案 -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%230d1117' stroke='%2358a6ff' stroke-width='4'/%3E%3Ccircle cx='25' cy='27' r='11' fill='%234B8BBE'/%3E%3Ccircle cx='41' cy='37' r='8' fill='%23F1E05A'/%3E%3Ccircle cx='29' cy='45' r='6' fill='%23F37626'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/style.css">
@@ -13,7 +13,7 @@
 <div id="app">
   <!-- 上方工具列 -->
   <header id="topbar">
-    <div class="brand"><b>◎</b> 圓圈架構圖</div>
+    <div class="brand"><b>◎</b> 深潛 <span class="brand-en">DeepDive</span></div>
     <!-- 路徑列：由 chrome.js 依目前的焦點產生，每一段都可以點回那一層 -->
     <nav id="crumbs"></nav>
     <!-- 圓圈大小依「位元組」或「檔案數」計算（viz.js 的 setMode） -->
@@ -95,7 +95,7 @@
 <!-- 設定畫面（setup.js）：一開始就顯示，選好資料夾與選項後開始掃描 -->
 <section id="setup" class="screen show">
   <div class="card">
-    <h1>資料夾圓圈架構圖</h1>
+    <h1>深潛 <span class="brand-en">DeepDive</span></h1>
     <p class="sub">選擇要檢視的資料夾並設定掃描範圍。一切都在這台電腦上執行，不會連上網路。</p>
     <label class="l" for="inPath">資料夾路徑</label>
     <div class="row">

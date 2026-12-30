@@ -106,7 +106,7 @@ pub fn shell_open(target: &OsStr) -> Result<(), String> {
 /// 顯示訊息對話框（Release 版沒有主控台，用它來顯示結果與錯誤）。會等使用者按「確定」才返回。
 pub fn message_box(text: &str, error: bool) {
     let t = wide(OsStr::new(text));
-    let c = wide(OsStr::new("資料夾圓圈架構圖"));
+    let c = wide(OsStr::new("深潛 DeepDive")); // 對話框標題列（程式在畫面上的名稱）
     let icon = if error { 0x10 } else { 0x40 }; // MB_ICONERROR / MB_ICONINFORMATION
     // MB_SETFOREGROUND | MB_TOPMOST
     unsafe { MessageBoxW(null_mut(), t.as_ptr(), c.as_ptr(), icon | 0x0001_0000 | 0x0004_0000) };

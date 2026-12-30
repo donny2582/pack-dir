@@ -23,7 +23,7 @@ export function fillSetup() {
   if (init.version) {
     $('#about .av').textContent = 'v' + init.version;
     $('#about .aa').textContent = init.author ? 'author: ' + init.author : '';
-    document.querySelector('.brand').title = 'circle_viz v' + init.version;
+    document.querySelector('.brand').title = '深潛 DeepDive v' + init.version;
     measureCorner(); // 文字變了，重新量右上角的寬度
   }
   setTheme(s.theme || 'system', false);   // 套用設定檔裡記住的主題
