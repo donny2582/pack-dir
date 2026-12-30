@@ -5,6 +5,7 @@ import { colorFor, extOf } from './colors.js';
 import { updateChrome, renderCrumbs } from './chrome.js';
 import { setHover, hideTip, updateHover } from './interact.js';
 import { selectedNode, clearSelection } from './info.js';
+import { isHit, filtering, onFilterChange, resetFilter, tempOf } from './filter.js';
 
 /** 整張圖的 <svg>（interact.js 在它上面掛滑鼠事件） */
 export const svg = d3.select('#svg');
@@ -71,6 +72,8 @@ export function loadData(data) {
   state.hoverNode = state.targetNode = null;
   state.markId = null;
   clearSelection(); // 新的掃描結果：之前選取的項目已經不存在
+  resetFilter();    // 圖例篩選與時間範圍也清掉（重新掃描或換資料夾時）
+  state.now = Math.floor(Date.now() / 1000); // 時間模式的「今天」：整個畫面用同一個基準
   buildHierarchy();
   state.focus = state.root;
   state.view = [state.root.x, state.root.y, state.root.r * 2];
@@ -181,6 +184,31 @@ function draw(nodes, vb) {
   state.baseView = vb.slice();
   gC.attr('transform', null);
   state.visibleIds = new Set(nodes.map(n => n.data.i));
+  applyFilter();
+}
+
+/**
+ * 套用圖例篩選與時間模式：
+ * - <svg> 加上 "filtering"，符合的圓加上 "hit"（檔案有細亮邊、資料夾不變淡），
+ *   不符合的圓上的標籤與發光加上 "lhide"（隱藏）。變淡的效果寫在 style.css 的「圖例篩選」。
+ * - 時間模式時，資料夾加上 data-tmp="0"～"3"（水溫：冷～暖，filter.js 的 tempOf），樣式在「時間模式」。
+ */
+function applyFilter() {
+  const f = filtering();
+  svg.classed('filtering', f);
+  gC.selectAll('circle')
+    .classed('hit', d => f && isHit(d.data.i))
+    .attr('data-tmp', d => {
+      if (!state.timeOn || d === state.focus) return null;
+      const t = tempOf(d.data.i);
+      return t < 0 ? null : t;
+    });
+  gL.selectAll('[data-i]').classed('lhide', function () { return f && !isHit(+this.dataset.i); });
+}
+
+/** 時間模式或發光天數改變：重畫標籤層（發光畫在標籤層，見 drawGlow）。動畫期間不用，結束時會重畫 */
+export function refreshOverlay() {
+  if (state.root && !state.animating) drawLabels();
 }
 
 /** 動畫期間只改整個群組的 transform（從 baseView 映射到目前的 view），效能好 */
@@ -271,6 +299,7 @@ function drawLabels() {
   if (!state.root) return;
   const { view, focus, visible, W, H, S } = state;
   const k = S / view[2], cx = W / 2, cy = H / 2;
+  drawGlow(k, cx, cy); // 時間模式：最近改過的檔案外面一圈光（畫在文字下面）
   // 文字大小的倍率（「Aa」選單）：字變大時，圓也要更大才放得下名稱，所以門檻一起放大
   const sc = state.fontScale || 1;
   if (!focus.children) {
@@ -304,14 +333,14 @@ function drawLabels() {
       const id = 'lp' + (uid++);
       gL.append('path').attr('id', id).attr('fill', 'none')
         .attr('d', `M${x - rr},${y}A${rr},${rr} 0 0 1 ${x + rr},${y}`);
-      gL.append('text').attr('class', 'dirlabel').style('font-size', fs + 'px')
+      gL.append('text').attr('class', 'dirlabel').attr('data-i', d.data.i).style('font-size', fs + 'px')
         .append('textPath').attr('href', '#' + id).attr('startOffset', '50%').attr('text-anchor', 'middle').text(label);
       arcLabeled.add(d.data.i);
     } else {
       const fs = (c.r > 60 * sc ? 13 : 12) * sc;
       const label = fitText(name, c.r * 1.7, `${fs}px ${FONT}`); // 寬度不超過直徑的 85%
       if (!label) continue;
-      const t = gL.append('text').attr('x', x).attr('y', y).attr('text-anchor', 'middle').style('font-size', fs + 'px');
+      const t = gL.append('text').attr('data-i', d.data.i).attr('x', x).attr('y', y).attr('text-anchor', 'middle').style('font-size', fs + 'px');
       // 夠大的圓寫兩行（名稱＋大小），小的只寫名稱
       if (c.r > 40 * sc) {
         t.append('tspan').attr('x', x).attr('dy', '-0.2em').text(label);
@@ -322,6 +351,25 @@ function drawLabels() {
     }
   }
   drawMarker();
+  applyFilter(); // 新畫的標籤也要依篩選隱藏
+}
+
+/**
+ * 時間模式：最近 glowDays 天內改過的檔案，外面加一圈會呼吸的光（像發光的浮游生物）。
+ * 畫在標籤層（螢幕座標），縮放動畫期間和標籤一起清掉、結束後重畫；最多畫最大的 300 個，避免太花也太慢。
+ */
+function drawGlow(k, cx, cy) {
+  if (!state.timeOn || !state.now) return;
+  const since = state.now - state.glowDays * 86400;
+  const { view, visible } = state;
+  const list = visible.filter(d => !d.children && d.data.k === KIND.FILE && (d.data.t || 0) >= since && d.r * k >= 1.5);
+  list.sort((a, b) => b.r - a.r);
+  for (const d of list.slice(0, 300)) {
+    const r = d.r * k;
+    gL.append('circle').attr('class', 'glow').attr('data-i', d.data.i)
+      .attr('cx', (d.x - view[0]) * k + cx).attr('cy', (d.y - view[1]) * k + cy)
+      .attr('r', r + Math.max(2.5, Math.min(7, r * 0.22)));
+  }
 }
 
 /** 搜尋定位的項目：黃色外框加上擴散的動畫；圓太小時在旁邊寫出名稱 */
@@ -363,7 +411,11 @@ export function ripple(px, py) {
 /** 綁定視窗大小改變（停止拖拉 80 ms 後才重畫）與模式切換按鈕 */
 export function initViz() {
   let resizeTimer = 0;
-  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(onResize, 80); });
+  const later = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(onResize, 80); };
+  addEventListener('resize', later);
+  // 圖表區本身的大小改變（例如時間模式的時間軸出現、收起）：也要重畫
+  new ResizeObserver(later).observe($('#viz'));
   addEventListener('textsizechange', onResize); // 「Aa」選單改了文字大小：重新排標籤與路徑列
+  onFilterChange(applyFilter);                  // 圖例篩選或預覽改變：只換 class，不重畫
   document.querySelectorAll('#modeSeg button').forEach(b => { b.onclick = () => setMode(b.dataset.mode); });
 }

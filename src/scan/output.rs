@@ -73,10 +73,13 @@ pub fn build_output(seq: u64, root: &Path, mut tree: Tree, started: Instant) -> 
     ScanOutput { seq, json, root: root.to_path_buf(), nodes: tree.nodes, han_ready: AtomicBool::new(false) }
 }
 
-/// 精簡欄位：i=ID, n=名稱, k=種類, s=位元組, f=檔案數, m=合併的項目數, x=無法讀取, c=子節點
+/// 精簡欄位：i=ID, n=名稱, k=種類, s=位元組, f=檔案數, m=合併的項目數, t=修改時間（Unix 秒）, x=無法讀取, c=子節點
 fn write_node(out: &mut String, nodes: &[Node], id: u32) {
     let n = &nodes[id as usize];
     let _ = write!(out, r#"{{"i":{id},"n":{},"k":{},"s":{}"#, json_str(&n.name.to_string_lossy()), n.kind as u8, n.size);
+    if n.mtime > 0 {
+        let _ = write!(out, r#","t":{}"#, n.mtime);
+    }
     if n.kind != Kind::File {
         let _ = write!(out, r#","f":{}"#, n.files);
     }

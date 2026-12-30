@@ -35,5 +35,13 @@ export const state = {
   lastMouse: null,                // { px, py, mx, my }
   markId: null,                   // 搜尋定位、用黃框標示的節點 ID
   selId: null,                    // 按一下選取、資訊卡顯示的節點 ID
+  filter: new Set(),              // 圖例篩選選取的副檔名（小寫、不含點；'' = 沒有副檔名），見 filter.js
+  // 時間模式（timeline.js）：圖例上的「時間」開關、下方的海底剖面時間軸、發光、資料夾水溫
+  timeOn: false,                  // 時間模式是否打開（記在設定檔）
+  timeRange: null,                // 時間軸框選的範圍 [較舊, 較新]（Unix 秒）；null = 沒有框選
+  timePreset: null,               // 用快速選項選的範圍名稱（例如「超過一年沒動」）；自己框選時是 null
+  timeScale: 'log',               // 時間軸尺度：'log' 近期放大、'lin' 等比例（記在設定檔）
+  glowDays: 7,                    // 幾天內改過的檔案會發光（記在設定檔）
+  now: 0,                         // 「今天」的時間（Unix 秒；載入掃描結果時記下，整個畫面用同一個基準）
   fontScale: 1,                   // 文字大小的倍率（「Aa」選單；圖上的標籤也跟著放大）
 };

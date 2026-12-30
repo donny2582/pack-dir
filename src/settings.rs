@@ -24,12 +24,22 @@ pub struct Settings {
     pub theme: String,
     /// 文字大小："s" 小、"m" 標準、"l" 大、"xl" 特大、"xxl" 超大（倍率在 frontend/js/display.js）
     pub text_size: String,
+    /// 時間模式（圖例上的「時間」開關）：下方的海底剖面時間軸、最近改過的檔案發光、資料夾水溫
+    pub time_mode: bool,
+    /// 時間軸的尺度："log" 近期放大、"lin" 等比例
+    pub time_scale: String,
+    /// 幾天內改過的檔案會發光
+    pub glow_days: u32,
 }
 
 /// 允許的主題值
 pub const THEMES: [&str; 3] = ["light", "dark", "system"];
 /// 允許的文字大小
 pub const TEXT_SIZES: [&str; 5] = ["s", "m", "l", "xl", "xxl"];
+/// 允許的時間軸尺度
+pub const TIME_SCALES: [&str; 2] = ["log", "lin"];
+/// 允許的發光天數
+pub const GLOW_DAYS: [u32; 4] = [3, 7, 14, 30];
 
 impl Default for Settings {
     fn default() -> Self {
@@ -40,6 +50,9 @@ impl Default for Settings {
             recent: Vec::new(),
             theme: "system".into(),
             text_size: "m".into(),
+            time_mode: false,
+            time_scale: "log".into(),
+            glow_days: 7,
         }
     }
 }
@@ -59,6 +72,12 @@ impl Settings {
         }
         if !TEXT_SIZES.contains(&s.text_size.as_str()) {
             s.text_size = "m".into();
+        }
+        if !TIME_SCALES.contains(&s.time_scale.as_str()) {
+            s.time_scale = "log".into();
+        }
+        if !GLOW_DAYS.contains(&s.glow_days) {
+            s.glow_days = 7;
         }
         s
     }

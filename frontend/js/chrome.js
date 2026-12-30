@@ -1,8 +1,15 @@
-// 圖表周邊的資訊：上方路徑列、左下統計、右下副檔名圖例。
+// 圖表周邊的資訊：上方路徑列、左下統計、右下副檔名圖例（點圖例可以篩選，見 filter.js）。
 import { state, KIND } from './state.js';
 import { $, nf, fmtSize, esc, pathOf } from './util.js';
 import { colorFor, extOf } from './colors.js';
 import { zoomTo } from './viz.js';
+import { toggleExts, previewExts, clearExtFilter, onFilterChange, inTime, hasFilter } from './filter.js';
+import { toggleTimeMode, timeLabel, updateTimeline } from './timeline.js';
+
+/** 圖例標題上的「時間」開關（海浪圖示＋文字，和「Aa」選單的膠囊按鈕同一種樣子） */
+const timeToggle = () =>
+  `<button class="ttgl" aria-pressed="${state.timeOn}" title="時間模式：下方的時間軸、最近改過的檔案發光、資料夾水溫">` +
+  `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12q2.5-4 5 0t5 0t5 0t5 0"/></svg>時間</button>`;
 
 /**
  * 路徑列：根目錄 › … › 目前的資料夾，每一段都可以點回那一層（根目錄只顯示名稱，完整路徑在滑鼠提示裡）。
@@ -103,9 +110,22 @@ export function updateChrome() {
   $('#stats').innerHTML = html;
 
   updateLegend();
+  updateTimeline(); // 時間模式：時間軸改成這一層的檔案
 }
 
-/** 目前焦點底下各副檔名的數量與大小（前 12 名，其餘合併） */
+/** 圖例每一列代表的副檔名（列的 data-k → 副檔名陣列；「其他 N 種」那一列有好幾個） */
+let legendExts = [];
+/** 剛點過的那一列（副檔名用換行串起來）：滑鼠還停在上面時不要預覽它，點了取消才看得出效果 */
+let suppressKey = null;
+
+/** 副檔名在畫面上的寫法 */
+const extLabel = e => e ? '.' + esc(e) : '（無副檔名）';
+
+/**
+ * 右下角的圖例：目前焦點底下各副檔名的數量與大小（前 12 名，其餘合併成「其他 N 種」）。
+ * 每一列都是按鈕，點一下加入或移除篩選；有篩選時，標題改成「篩選中：N 種」並多一個「全部顯示」。
+ * 「其他」裡只有一部分被選取時，被選取的那幾種單獨列出來；選取了、但這一層沒有的副檔名列在最後（「這層沒有」）。
+ */
 function updateLegend() {
   // 統計焦點底下每種副檔名的檔案數與大小（只算圖上有的檔案；合併掉的不在裡面）
   const agg = new Map();
@@ -119,20 +139,96 @@ function updateLegend() {
   });
   const arr = [...agg.entries()].map(([e, a]) => ({ e, c: a.c, s: a.s }));
   arr.sort((a, b) => state.mode === 'count' ? (b.c - a.c || b.s - a.s) : (b.s - a.s || b.c - a.c));
+  renderFilterNote();
 
   const lg = $('#legend');
-  if (!arr.length) { lg.style.display = 'none'; return; } // 沒有檔案就不顯示圖例
+  const flt = state.filter, on = flt.size > 0;
+  if (!arr.length && !on) { lg.style.display = 'none'; return; } // 沒有檔案就不顯示圖例
   lg.style.display = '';
-  /** 圖例的一列：色塊、副檔名、數量與大小 */
-  const row = (color, label, c, s) =>
-    `<div class="row"><span class="sw" style="background:${color}"></span><span class="ext">${label}</span>` +
-    `<span class="num">${nf.format(c)} · ${fmtSize(s)}</span></div>`;
-  let html = `<h4 title="按一下收合／展開">副檔名（${state.mode === 'count' ? '依檔案數' : '依大小'}）▾</h4>`;
-  for (const a of arr.slice(0, 12)) html += row(colorFor(a.e), a.e ? '.' + esc(a.e) : '（無副檔名）', a.c, a.s);
-  const rest = arr.slice(12);
-  if (rest.length) {
-    html += row('#484f58', `其他 ${rest.length} 種`, rest.reduce((x, a) => x + a.c, 0), rest.reduce((x, a) => x + a.s, 0));
+  let top = arr.slice(0, 12), rest = arr.slice(12);
+  if (rest.length && !rest.every(a => flt.has(a.e))) {
+    top = top.concat(rest.filter(a => flt.has(a.e)));
+    rest = rest.filter(a => !flt.has(a.e));
   }
+  const present = new Set(arr.map(a => a.e));
+  legendExts = [];
+  /** 圖例的一列：色塊、副檔名、數量與大小、已選取的勾勾 */
+  const row = (exts, color, label, num, extra = '') => {
+    const k = legendExts.push(exts) - 1;
+    const sel = exts.every(e => flt.has(e));
+    const cls = (sel ? ' on' : on ? ' off' : '') + extra;
+    return `<button class="row${cls}" data-k="${k}" aria-pressed="${sel}" title="${sel ? '按一下：取消篩選這一種' : '按一下：篩選，只突顯這一種'}">` +
+      `<span class="sw" style="background:${color}"></span><span class="ext">${label}</span>` +
+      `<span class="num">${num}</span><span class="ck" aria-hidden="true">${sel ? '✓' : ''}</span></button>`;
+  };
+  const num = (c, s) => `${nf.format(c)} · ${fmtSize(s)}`;
+  let html = on
+    ? `<h4 title="按一下收合／展開"><span>篩選中：${nf.format(flt.size)} 種 ▾</span><span class="hbtns">` +
+      `<button class="fclear" title="取消副檔名的篩選">全部顯示 ✕</button>${timeToggle()}</span></h4>`
+    : `<h4 title="按一下收合／展開"><span>副檔名（${state.mode === 'count' ? '依檔案數' : '依大小'}）▾</span>` +
+      `<span class="hbtns">${timeToggle()}</span></h4>`;
+  for (const a of top) html += row([a.e], colorFor(a.e), extLabel(a.e), num(a.c, a.s));
+  if (rest.length) {
+    html += row(rest.map(a => a.e), '#484f58', `其他 ${rest.length} 種`,
+      num(rest.reduce((x, a) => x + a.c, 0), rest.reduce((x, a) => x + a.s, 0)));
+  }
+  for (const e of flt) if (!present.has(e)) html += row([e], colorFor(e), extLabel(e), '這層沒有', ' none');
   lg.innerHTML = html;
-  lg.querySelector('h4').onclick = () => lg.classList.toggle('min'); // 按標題收合／展開，避免擋住圖
+}
+
+/**
+ * 左下統計多一行：篩選了哪些副檔名與哪段時間、這一層有幾個符合的檔案、佔多少
+ * （依大小模式算大小，依檔案數模式算數量）。副檔名與時間要同時符合。
+ */
+function renderFilterNote() {
+  const st = $('#stats');
+  const old = st.querySelector('.fnote');
+  if (old) old.remove();
+  if (!hasFilter()) return;
+  const flt = state.filter;
+  const parts = [];
+  if (flt.size) parts.push([...flt].slice(0, 3).map(extLabel).join('、') + (flt.size > 3 ? ` 等 ${nf.format(flt.size)} 種` : ''));
+  const tl = state.timeOn ? timeLabel() : '';
+  if (tl) parts.push(esc(tl));
+  let c = 0, s = 0, tc = 0, ts = 0;
+  state.focus.each(n => {
+    if (n.children || n.data.k !== KIND.FILE) return;
+    tc++; ts += n.data.s;
+    if ((!flt.size || flt.has(extOf(n.data.n))) && inTime(n.data.t)) { c++; s += n.data.s; }
+  });
+  const el = document.createElement('span');
+  el.className = 'fnote';
+  if (!c) {
+    el.innerHTML = `篩選：${parts.join(' ＋ ')} · 這層沒有符合的檔案`;
+  } else {
+    const pct = state.mode === 'count' ? c / (tc || 1) * 100 : s / (ts || 1) * 100;
+    const p = pct >= 99.5 ? '100' : pct < 1 ? '不到 1' : String(Math.round(pct));
+    el.innerHTML = `篩選：${parts.join(' ＋ ')} · ${nf.format(c)} 個檔案 · ${fmtSize(s)}（佔這層 ${p}%）`;
+  }
+  st.appendChild(el);
+}
+
+/** 綁定圖例的點擊與滑鼠預覽（用事件委派：圖例的內容每次都會重畫） */
+export function initLegend() {
+  const lg = $('#legend');
+  const keyOf = r => legendExts[+r.dataset.k].join('\n');
+  lg.addEventListener('click', e => {
+    if (e.target.closest('.ttgl')) { toggleTimeMode(); return; }
+    if (e.target.closest('.fclear')) { clearExtFilter(); return; }
+    const r = e.target.closest('.row');
+    if (r) { suppressKey = keyOf(r); toggleExts(legendExts[+r.dataset.k]); return; }
+    if (e.target.closest('h4')) lg.classList.toggle('min'); // 按標題收合／展開，避免擋住圖
+  });
+  // 滑鼠移到某一列：預覽那一種（移到標題或離開圖例就取消預覽）
+  lg.addEventListener('mouseover', e => {
+    const r = e.target.closest('.row');
+    if (!r) { suppressKey = null; previewExts(null); return; }
+    const key = keyOf(r);
+    if (key === suppressKey) return;
+    suppressKey = null;
+    previewExts(legendExts[+r.dataset.k]);
+  });
+  lg.addEventListener('mouseleave', () => { suppressKey = null; previewExts(null); });
+  // 選取的副檔名變了才重畫圖例與統計（只有預覽變了時不重畫）
+  onFilterChange(selChanged => { if (selChanged && state.focus) updateLegend(); });
 }

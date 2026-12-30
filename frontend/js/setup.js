@@ -4,6 +4,7 @@ import { $, api, nf, tail } from './util.js';
 import { loadData } from './viz.js';
 import { hideTip } from './interact.js';
 import { setTheme, setTextSize, measureCorner } from './display.js';
+import { applyTimeSettings } from './timeline.js';
 
 /** 切換畫面：'setup' | 'scanning' | 'viz'（圖表在最底層，另外兩個是蓋在上面的全螢幕層） */
 export function showScreen(name) {
@@ -28,6 +29,7 @@ export function fillSetup() {
   }
   setTheme(s.theme || 'system', false);   // 套用設定檔裡記住的主題
   setTextSize(s.textSize || 'm', false);  // 與文字大小
+  applyTimeSettings(s);                   // 時間模式、時間軸尺度、發光天數
   $('#inPath').value = init.path || '';
   $('#inDepth').value = s.depth || 6;
   $('#inDepth').max = init.maxDepth || 30;

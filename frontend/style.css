@@ -24,6 +24,13 @@
   --c-file-stroke: rgba(2, 8, 16, .55); --c-gray: #6f88a2;
   --c-skip-fill: rgba(111, 136, 162, .16); --c-limit-fill: rgba(111, 136, 162, .10);
   --c-coll-fill: rgba(88, 166, 255, .10); --c-merged: #3f5873; --c-hover: #ffffff;
+  --c-hit: rgba(230, 242, 255, .9); /* 圖例篩選：符合的檔案外面那圈細亮邊 */
+  /* 時間模式：資料夾水溫（3 暖 → 0 冷）、最近改過的檔案的光、海底剖面時間軸 */
+  --tmp3: #ff9a5c; --tmp3-fill: rgba(255, 154, 92, .15); --tmp2: #e3b341; --tmp2-fill: rgba(227, 179, 65, .12);
+  --tmp1: #6fa3c9; --tmp1-fill: rgba(111, 163, 201, .10); --tmp0: #3567aa; --tmp0-fill: rgba(31, 79, 143, .22);
+  --glow: rgba(143, 227, 234, .85); --glow-fill: rgba(143, 227, 234, .10);
+  --t-back: #10263b; --t-front: #183654; --t-front-line: #2f5f8a; --t-lit: #2a5d8c; --t-lit-line: #8fe3ea;
+  --t-beam: rgba(143, 227, 234, .08); --t-buoy: #8fe3ea;
   /* 圓圈上的文字：深色描邊讓文字壓在各種顏色上都清楚 */
   --lb-text: #e3ecf6; --lb-dir: #c8d6e5; --lb-sub: #8ca2b9; --lb-empty: #6f88a2; --lb-halo: #0b1520;
   /* 搜尋定位的標示、搜尋結果的符合文字 */
@@ -54,6 +61,12 @@
   --c-file-stroke: rgba(255, 255, 255, .75); --c-gray: #8aa3bf;
   --c-skip-fill: rgba(138, 163, 191, .18); --c-limit-fill: rgba(138, 163, 191, .10);
   --c-coll-fill: rgba(9, 105, 218, .08); --c-merged: #b4c5d8; --c-hover: #13263b;
+  --c-hit: rgba(14, 47, 85, .75);
+  --tmp3: #d4622a; --tmp3-fill: rgba(212, 98, 42, .12); --tmp2: #b07d12; --tmp2-fill: rgba(176, 125, 18, .10);
+  --tmp1: #5f87ad; --tmp1-fill: rgba(95, 135, 173, .08); --tmp0: #2b5fa3; --tmp0-fill: rgba(43, 95, 163, .14);
+  --glow: rgba(9, 105, 218, .75); --glow-fill: rgba(9, 105, 218, .08);
+  --t-back: #dbe9f7; --t-front: #bcd6ef; --t-front-line: #8fb5dc; --t-lit: #8cc0ec; --t-lit-line: #0969da;
+  --t-beam: rgba(9, 105, 218, .07); --t-buoy: #0969da;
   --lb-text: #13263b; --lb-dir: #1b324a; --lb-sub: #536b84; --lb-empty: #8aa3bf; --lb-halo: #fbfdff;
   --mark: #bf8700; --mark-bg: rgba(212, 167, 44, .25); --mark-text: #7d4e00;
   --water: #0969da; --water-soft: #54aeff; --water-deep: #0550ae; --water-track: rgba(9, 105, 218, .12);
@@ -228,7 +241,7 @@ button.busy::before {
 /* 縮放動畫時外框粗細不變；外框與按壓用短暫的漸變，回饋比較柔和 */
 #svg circle {
   vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center;
-  transition: stroke var(--d-fast), stroke-width var(--d-fast), transform .1s var(--ease-out), filter var(--d-fast);
+  transition: stroke var(--d-fast), stroke-width var(--d-fast), transform .1s var(--ease-out), filter var(--d-fast), opacity var(--d-base);
 }
 /* 各種節點的外觀（class 由 viz.js 的 nodeClass 決定；檔案的填色由 colors.js 直接指定） */
 circle.dir { fill: var(--c-dir-fill); stroke: var(--c-dir-stroke); stroke-width: 1; }
@@ -268,6 +281,25 @@ circle.opening { animation: opening .7s ease-in-out infinite alternate; }
 }
 @keyframes pulse { from { transform: scale(1); opacity: .95; } to { transform: scale(2.4); opacity: 0; } }
 .labels text.marklabel { fill: var(--mark); font-weight: 600; font-size: var(--f12); }
+/* 圖例篩選（filter.js）：符合的檔案保持原色並加上細亮邊；不符合的變淡但位置不變，名稱也藏起來。
+   含有符合檔案的資料夾不變淡（看得出符合的檔案集中在哪裡）；滑鼠指到變淡的圓時稍微亮一點，才看得出指到什麼 */
+#svg.filtering circle:not(.hit):not(.focus) { opacity: .13; }
+#svg.filtering circle.dir:not(.hit):not(.focus) { opacity: .32; }
+#svg.filtering circle.hover:not(.hit):not(.focus) { opacity: .55; }
+#svg.filtering circle.file.hit:not(.hover):not(.target):not(.selected) { stroke: var(--c-hit); stroke-width: 1.4; }
+.labels .lhide { visibility: hidden; }
+/* 時間模式（timeline.js）：資料夾依水溫上色（viz.js 的 applyFilter 設定 data-tmp，3 暖 → 0 冷） */
+#svg circle[data-tmp="3"] { fill: var(--tmp3-fill); }
+#svg circle[data-tmp="2"] { fill: var(--tmp2-fill); }
+#svg circle[data-tmp="1"] { fill: var(--tmp1-fill); }
+#svg circle[data-tmp="0"] { fill: var(--tmp0-fill); }
+#svg circle[data-tmp="3"]:not(.hover):not(.target):not(.selected) { stroke: var(--tmp3); stroke-width: 1.3; }
+#svg circle[data-tmp="2"]:not(.hover):not(.target):not(.selected) { stroke: var(--tmp2); stroke-width: 1.3; }
+#svg circle[data-tmp="1"]:not(.hover):not(.target):not(.selected) { stroke: var(--tmp1); stroke-width: 1.3; }
+#svg circle[data-tmp="0"]:not(.hover):not(.target):not(.selected) { stroke: var(--tmp0); stroke-width: 1.3; }
+/* 最近改過的檔案外面那圈會呼吸的光（viz.js 的 drawGlow） */
+.labels circle.glow { pointer-events: none; fill: var(--glow-fill); stroke: var(--glow); stroke-width: 1.4; animation: glowp 2.4s ease-in-out infinite; }
+@keyframes glowp { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 /* 點擊的漣漪：先出現一顆小水滴，再擴散三圈同心圓，邊擴散邊變淡（viz.js 的 ripple） */
 .ripples { pointer-events: none; }
 .ripples circle { fill: none; stroke: var(--water); stroke-width: 1.5; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; }
@@ -380,12 +412,99 @@ circle.opening { animation: opening .7s ease-in-out infinite alternate; }
   position: absolute; right: 12px; bottom: 10px; min-width: calc(210px * var(--fs)); max-height: 46%; overflow: auto;
   background: var(--legend-bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: var(--f12);
 }
-#legend h4 { margin: 0 0 4px; font-size: var(--f12); color: var(--muted); font-weight: 600; cursor: pointer; user-select: none; }
+#legend h4 {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 1.6em;
+  margin: 0 0 4px; font-size: var(--f12); color: var(--muted); font-weight: 600; cursor: pointer; user-select: none;
+}
 #legend.min .row { display: none; }
-#legend .row { display: flex; align-items: center; gap: 8px; padding: 1px 0; }
-#legend .sw { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+/* 每一列都是按鈕：點一下加入或移除篩選（chrome.js 的 updateLegend） */
+#legend .row {
+  display: flex; align-items: center; gap: 8px; width: calc(100% + 12px); margin: 0 -6px; padding: 2px 6px;
+  font-size: var(--f12); text-align: left; color: var(--text); background: none; border: 0; border-radius: 6px;
+  transition: background-color var(--d-fast), color var(--d-fast), box-shadow var(--d-fast);
+}
+#legend .row:hover { background: var(--panel2); }
+#legend .row:active:not(:disabled) { transform: none; }
+#legend .row.on { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--sel-ring); }  /* 選取的 */
+#legend .row.off { color: var(--subtle); }                                                       /* 有篩選時沒選取的 */
+#legend .row.off .sw { opacity: .4; }
+#legend .row.none .num { color: var(--subtle); }                                                 /* 選取了、但這層沒有 */
+#legend .sw { width: 10px; height: 10px; border-radius: 50%; flex: none; transition: opacity var(--d-fast); }
 #legend .ext { flex: 1; white-space: nowrap; }
 #legend .num { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#legend .ck { width: 1em; flex: none; text-align: center; color: var(--accent); font-weight: 600; }
+#legend .fclear {
+  padding: 0 8px; font-size: var(--f12); font-weight: 400; color: var(--accent);
+  background: none; border: 1px solid var(--sel-ring); border-radius: 999px;
+}
+#legend .fclear:hover { background: var(--accent-soft); }
+#legend .hbtns { display: inline-flex; align-items: center; gap: 6px; }
+/* 圖例標題上的「時間」開關：海浪圖示的膠囊按鈕，打開時是藍底白字 */
+#legend .ttgl {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px 1px 7px;
+  font-size: var(--f12); font-weight: 400; color: var(--muted); background: transparent; border: 1px solid var(--border); border-radius: 999px;
+}
+#legend .ttgl svg.ic { width: 1.2em; height: 1.2em; }
+#legend .ttgl:hover { color: var(--text); border-color: var(--border-hover); }
+#legend .ttgl[aria-pressed="true"] { color: #fff; background: var(--i-primary); border-color: var(--i-primary-border); }
+
+/* ───────── 時間模式的海底剖面時間軸（timeline.js） ─────────
+   圖表最下方的一長條：上面一列是快速選項、檔案數、水溫說明、尺度、發光天數；下面是海底地形。
+   選取範圍像一道從上方照下來的光，被照到的地形變亮，兩端各有一顆浮標。 */
+#tdock { flex: none; position: relative; padding: 2px 14px 4px; background: var(--bg); }
+#tdock[hidden] { display: none; }
+#tdock .tbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 28px; font-size: var(--f12); color: var(--muted); }
+#tdock .tpill { padding: 2px 12px; font-size: var(--f12); color: var(--text); background: var(--panel2); border-color: var(--sel-ring); border-radius: 999px; }
+#tdock .tpill:hover { border-color: var(--accent); }
+#tdock .tsum { color: var(--t-lit-line); }
+#tdock .tsp { flex: 1; }
+#tdock .tkey { display: inline-flex; align-items: center; gap: 9px; }
+#tdock .tkl { color: var(--subtle); }
+#tdock .tki { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+#tdock .tki i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+#tdock .tk3 { background: var(--tmp3); }
+#tdock .tk2 { background: var(--tmp2); }
+#tdock .tk1 { background: var(--tmp1); }
+#tdock .tk0 { background: var(--tmp0); }
+#tdock .tlink { padding: 2px 6px; font-size: var(--f12); color: var(--muted); background: none; border: 0; }
+#tdock .tlink:hover { color: var(--text); }
+#tdock .tfold { font-size: var(--f14); line-height: 1; }
+#tdock .tglow { white-space: nowrap; }
+#tdock .tglow select {
+  font: inherit; font-size: var(--f12); padding: 1px 4px; color: var(--text);
+  background: var(--panel2); border: 1px solid var(--border); border-radius: 6px;
+}
+#tdock .tplot { position: relative; }
+#tdock.fold .tplot { display: none; }
+#tsvg { display: block; width: 100%; height: 82px; overflow: visible; }
+#tsvg .tback { fill: var(--t-back); }
+#tsvg .tfront { fill: var(--t-front); stroke: var(--t-front-line); stroke-width: 1; }
+#tsvg .tlit { fill: var(--t-lit); stroke: var(--t-lit-line); stroke-width: 1.3; }
+#tsvg .tbeam { fill: var(--t-beam); }
+#tsvg .thover { fill: var(--accent-soft); opacity: 0; pointer-events: none; }
+#tsvg .thover.show { opacity: 1; }
+#tsvg .tbuoys { pointer-events: none; }
+#tsvg .tbuoys line { stroke: var(--t-buoy); stroke-dasharray: 3 3; opacity: .7; }
+#tsvg .tbuoys circle { fill: var(--t-buoy); stroke: var(--bg); stroke-width: 2; }
+#tsvg .tticks line { stroke: var(--sep); }
+#tsvg .tticks text { fill: var(--subtle); font-size: calc(11px * var(--fs)); }
+/* d3.brush 的框：外觀改由光束與浮標表現，這裡只留滑鼠游標 */
+#tsvg .tbrush .selection { fill: transparent; stroke: none; }
+#tsvg .tbrush .overlay { cursor: crosshair; }
+#tsvg .tbrush .handle { cursor: ew-resize; }
+/* 滑鼠移到地形上：那一格的時期、檔案數與大小 */
+#tdock .ttip {
+  position: absolute; top: -4px; left: 0; transform: translateY(-100%); z-index: 3; pointer-events: none; white-space: nowrap;
+  padding: 3px 8px; font-size: var(--f12); color: var(--text); background: var(--float-bg); border: 1px solid var(--border); border-radius: 6px;
+  box-shadow: 0 4px 14px var(--shadow); opacity: 0; transition: opacity var(--d-fast);
+}
+#tdock .ttip.show { opacity: 1; }
+#tMenu button {
+  display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 5px; padding: 5px 10px;
+}
+#tMenu button:hover { background: var(--panel2); }
+#tMenu button.on { background: var(--accent-soft); color: var(--text); }
+#stats .fnote { display: block; color: var(--accent); }
 /* 提示框：不攔截滑鼠（pointer-events: none），否則會擋住底下的圓；出現時淡入 */
 #tooltip {
   position: fixed; pointer-events: none; z-index: 50; display: none; max-width: calc(520px * var(--fs)); font-size: var(--f12);

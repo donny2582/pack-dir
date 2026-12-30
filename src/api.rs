@@ -4,7 +4,7 @@ use crate::app::App;
 use crate::cli::{normalize_input, to_dir};
 use crate::config::MAX_DEPTH;
 use crate::scan::ScanParams;
-use crate::settings::{clean_excludes, TEXT_SIZES, THEMES};
+use crate::settings::{clean_excludes, GLOW_DAYS, TEXT_SIZES, THEMES, TIME_SCALES};
 use crate::{shell, update, win};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -201,13 +201,24 @@ struct DisplayReq {
     /// "s"、"m"、"l"、"xl" 或 "xxl"
     #[serde(rename = "textSize")]
     text_size: Option<String>,
+    /// 時間模式開或關
+    #[serde(rename = "timeMode")]
+    time_mode: Option<bool>,
+    /// 時間軸尺度："log" 或 "lin"
+    #[serde(rename = "timeScale")]
+    time_scale: Option<String>,
+    /// 發光天數：3、7、14 或 30
+    #[serde(rename = "glowDays")]
+    glow_days: Option<u32>,
 }
 
-/// 記住「Aa」選單裡的選擇。存在設定檔：每次啟動網址的埠號不同，瀏覽器自己記不住（瀏覽器的縮放也一樣）。
+/// 記住「Aa」選單與時間模式的選擇。存在設定檔：每次啟動網址的埠號不同，瀏覽器自己記不住（瀏覽器的縮放也一樣）。
 fn set_display(app: &Arc<App>, body: &str) -> (u16, Value) {
     let Ok(r) = serde_json::from_str::<DisplayReq>(body) else { return bad_request() };
     if r.theme.as_deref().is_some_and(|t| !THEMES.contains(&t))
         || r.text_size.as_deref().is_some_and(|t| !TEXT_SIZES.contains(&t))
+        || r.time_scale.as_deref().is_some_and(|t| !TIME_SCALES.contains(&t))
+        || r.glow_days.is_some_and(|d| !GLOW_DAYS.contains(&d))
     {
         return bad_request();
     }
@@ -217,6 +228,15 @@ fn set_display(app: &Arc<App>, body: &str) -> (u16, Value) {
         }
         if let Some(t) = r.text_size {
             s.text_size = t;
+        }
+        if let Some(t) = r.time_mode {
+            s.time_mode = t;
+        }
+        if let Some(t) = r.time_scale {
+            s.time_scale = t;
+        }
+        if let Some(d) = r.glow_days {
+            s.glow_days = d;
         }
     });
     ok()

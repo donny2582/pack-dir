@@ -36,6 +36,8 @@ pub fn asset(path: &str) -> Option<Asset> {
         "/js/viz.js" => (JS, include_str!("../frontend/js/viz.js")),
         "/js/interact.js" => (JS, include_str!("../frontend/js/interact.js")),
         "/js/chrome.js" => (JS, include_str!("../frontend/js/chrome.js")),
+        "/js/filter.js" => (JS, include_str!("../frontend/js/filter.js")),
+        "/js/timeline.js" => (JS, include_str!("../frontend/js/timeline.js")),
         "/js/search.js" => (JS, include_str!("../frontend/js/search.js")),
         "/js/version.js" => (JS, include_str!("../frontend/js/version.js")),
         "/js/info.js" => (JS, include_str!("../frontend/js/info.js")),

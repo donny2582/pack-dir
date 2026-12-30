@@ -10,6 +10,8 @@
 //   viz.js       圓圈圖的版面、繪製、縮放、標籤
 //   interact.js  滑鼠命中測試、提示框、左右鍵動作
 //   chrome.js    路徑列、統計、圖例
+//   filter.js    篩選：圖例的副檔名＋時間範圍、滑鼠預覽、哪些圓符合、資料夾水溫
+//   timeline.js  時間模式：圖例上的「時間」開關、下方的海底剖面時間軸
 //   search.js    模糊搜尋：搜尋框、結果對話框、定位標示
 //   version.js   版本視窗：列出 GitHub 上的版本、更新或退版
 //   info.js      按一下選取、資訊卡、開啟／在檔案總管中顯示／複製路徑
@@ -27,7 +29,9 @@ import { initVersion, isVersionOpen, closeVersion } from './version.js';
 import { initInfo, selectedNode, clearSelection, primaryAction } from './info.js';
 import { initDisplay, isDispMenuOpen, closeDispMenu, stepTextSize } from './display.js';
 import { initDialog, isConfirmOpen, confirmKey } from './dialog.js';
-import { isCrumbMenuOpen, closeCrumbMenu } from './chrome.js';
+import { isCrumbMenuOpen, closeCrumbMenu, initLegend } from './chrome.js';
+import { hasFilter, clearFilter } from './filter.js';
+import { initTimeline, isTimeMenuOpen, closeTimeMenu } from './timeline.js';
 
 // 各模組綁定自己的按鈕與事件
 initDisplay();
@@ -39,6 +43,8 @@ initInteractions();
 initSearch();
 initVersion();
 initInfo();
+initLegend();
+initTimeline();
 
 // 右上角「換資料夾」：回到設定畫面，路徑全選方便直接貼上新的
 $('#btnChange').onclick = () => {
@@ -58,8 +64,10 @@ addEventListener('keydown', e => {
     const d = e.key === '=' || e.key === '+' ? 1 : e.key === '-' || e.key === '_' ? -1 : e.key === '0' ? 0 : null;
     if (d !== null) { e.preventDefault(); stepTextSize(d); return; }
   }
-  // 小選單（「Aa」顯示設定、路徑列的「…」）開著時，Esc 只關選單
-  if (e.key === 'Escape' && (isDispMenuOpen() || isCrumbMenuOpen())) { closeDispMenu(); closeCrumbMenu(); return; }
+  // 小選單（「Aa」顯示設定、路徑列的「…」、時間軸的快速選項）開著時，Esc 只關選單
+  if (e.key === 'Escape' && (isDispMenuOpen() || isCrumbMenuOpen() || isTimeMenuOpen())) {
+    closeDispMenu(); closeCrumbMenu(); closeTimeMenu(); return;
+  }
   if (isBrowserOpen()) { if (e.key === 'Escape') closeBrowser(); return; }
   if (isVersionOpen()) { if (e.key === 'Escape') closeVersion(); return; }
   if (isSearchOpen()) { searchKey(e); return; }
@@ -70,8 +78,9 @@ addEventListener('keydown', e => {
   const tag = document.activeElement ? document.activeElement.tagName : '';
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   const sel = selectedNode();
-  // Esc：有選取時先取消選取，再按一次才回上一層；Backspace 一律回上一層
+  // Esc：有選取時先取消選取，再按一次取消篩選（圖例的副檔名與時間軸的框選），再按一次才回上一層；Backspace 一律回上一層
   if (e.key === 'Escape' && sel) { e.preventDefault(); clearSelection(); return; }
+  if (e.key === 'Escape' && hasFilter()) { e.preventDefault(); clearFilter(); return; }
   if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); zoomOut(); return; }
   // Enter：開啟選取的項目（和按兩下一樣）；焦點在按鈕上時讓按鈕自己處理
   if (e.key === 'Enter' && sel && tag !== 'BUTTON') { e.preventDefault(); primaryAction(sel); }

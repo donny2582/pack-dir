@@ -1,6 +1,6 @@
 // 滑鼠互動：命中測試、提示框、左鍵（按一下選取或進入資料夾、按兩下開啟）與右鍵（在檔案總管中顯示）。
 import { state, KIND } from './state.js';
-import { $, nf, fmtSize, esc, displayName, pathOf } from './util.js';
+import { $, nf, fmtSize, fmtDate, esc, displayName, pathOf } from './util.js';
 import { extOf } from './colors.js';
 import { svg, zoomTo, zoomOut, ripple } from './viz.js';
 import { select, selectedNode, clearSelection, primaryAction, revealNode } from './info.js';
@@ -90,6 +90,10 @@ function showTip(d, child, mx, my) {
       ` · ${nf.format(d.data.f || 0)} 個檔案 · ${fmtSize(d.data.s)}`;
   }
   if (d.data.x) meta += ' · 部分內容無法讀取';
+  // 修改時間（掃描時記下的）：檔案是它自己的，資料夾是裡面最新的那個
+  if (d.data.t && k !== KIND.SKIPPED && k !== KIND.LIMIT) {
+    meta += (k === KIND.FILE ? ' · 修改 ' : ' · 最近修改 ') + fmtDate(d.data.t);
+  }
   const right = k === KIND.MERGED ? '開啟所在的資料夾' : '在檔案總管中顯示';
   const t = $('#tooltip');
   t.innerHTML = `<div class="t">${esc(displayName(d))}</div><div class="m">${esc(meta)}</div>` +

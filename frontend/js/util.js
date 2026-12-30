@@ -16,6 +16,13 @@ export function fmtSize(b) {
   return (b < 10 ? b.toFixed(2) : b < 100 ? b.toFixed(1) : b.toFixed(0)) + ' ' + u[i];
 }
 
+/** Unix 秒 → 「2024/03/02」（month = true 時只到月份：「2024/03」） */
+export function fmtDate(sec, month) {
+  const d = new Date(sec * 1000);
+  const ym = d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0');
+  return month ? ym : ym + '/' + String(d.getDate()).padStart(2, '0');
+}
+
 /** HTML 跳脫：放進 innerHTML 的文字一定要經過這裡 */
 export function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

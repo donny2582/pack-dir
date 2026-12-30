@@ -87,6 +87,9 @@ struct Node {
     files: u64,
     /// Merged 節點合併了幾個項目
     merged: u64,
+    /// 修改時間（Unix 秒；0 = 不知道）。檔案是它自己的修改時間；
+    /// 有內容的資料夾是裡面「最新」的那個（前端的時間軸、水溫用），沒掃描內容的資料夾用它自己的修改時間
+    mtime: u64,
     /// 子節點的索引
     children: Vec<u32>,
 }
@@ -104,9 +107,18 @@ impl Node {
             size: 0,
             files: 0,
             merged: 0,
+            mtime: 0,
             children: Vec::new(),
         }
     }
+}
+
+/// 中繼資料裡的修改時間 → Unix 秒（讀不到或早於 1970 年時是 0）。
+/// Windows 列出資料夾內容時就一起拿到這個時間，不必另外讀檔，掃描速度幾乎不受影響。
+fn mtime_of(meta: Option<&std::fs::Metadata>) -> u64 {
+    meta.and_then(|m| m.modified().ok())
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_secs())
 }
 
 /// 掃描結果的節點樹（節點依先序排列，0 號是根目錄）。
@@ -132,6 +144,7 @@ pub fn scan_tree(p: &ScanParams, prog: &Progress) -> Result<Tree, ScanError> {
     // stack[d] = 深度 d 的「目前資料夾」(節點 ID, 路徑)；walkdir 一定先給資料夾，再給它的內容。
     let mut stack: Vec<(u32, PathBuf)> = vec![(0, p.root.clone())];
     let (mut dirs, mut truncated) = (0u64, false);
+    nodes[0].mtime = mtime_of(std::fs::metadata(&p.root).ok().as_ref()); // 根目錄是空的時候才會用到
     let mut it = WalkDir::new(&p.root).follow_links(false).max_depth(p.depth).into_iter();
 
     loop {
@@ -175,7 +188,7 @@ pub fn scan_tree(p: &ScanParams, prog: &Progress) -> Result<Tree, ScanError> {
         let name = entry.file_name().to_os_string();
         let id = nodes.len() as u32; // 新節點的 ID = 它在陣列中的位置
 
-        let node = if ft.is_dir() {
+        let mut node = if ft.is_dir() {
             // 資料夾：依序判斷 略過清單 → 隱藏 → 深度上限 → 一般資料夾（進去繼續掃）
             if excludes.contains(&name.to_string_lossy().to_lowercase()) {
                 it.skip_current_dir();
@@ -202,6 +215,7 @@ pub fn scan_tree(p: &ScanParams, prog: &Progress) -> Result<Tree, ScanError> {
         if node.kind != Kind::File {
             dirs += 1;
         }
+        node.mtime = mtime_of(meta.as_ref());
         nodes.push(node);
         nodes[parent as usize].children.push(id);
 
@@ -212,11 +226,20 @@ pub fn scan_tree(p: &ScanParams, prog: &Progress) -> Result<Tree, ScanError> {
         }
     }
 
-    // 由下往上加總大小與檔案數（節點依先序排列，子孫的索引一定比較大）
+    // 由下往上加總大小與檔案數，並找出每個資料夾裡最新的修改時間
+    // （節點依先序排列，子孫的索引一定比較大：倒著走到某個節點時，它的子孫都已經算完了）
+    let mut newest = vec![0u64; nodes.len()]; // newest[i] = 第 i 個節點底下最新的修改時間
     for i in (1..nodes.len()).rev() {
-        let (size, files, parent) = (nodes[i].size, nodes[i].files, nodes[i].parent as usize);
+        if !nodes[i].children.is_empty() {
+            nodes[i].mtime = newest[i]; // 有內容的資料夾：用裡面最新的，不用資料夾自己的時間
+        }
+        let (size, files, mtime, parent) = (nodes[i].size, nodes[i].files, nodes[i].mtime, nodes[i].parent as usize);
         nodes[parent].size = nodes[parent].size.saturating_add(size);
         nodes[parent].files += files;
+        newest[parent] = newest[parent].max(mtime);
+    }
+    if !nodes[0].children.is_empty() {
+        nodes[0].mtime = newest[0];
     }
     Ok(Tree { nodes, dirs, truncated })
 }

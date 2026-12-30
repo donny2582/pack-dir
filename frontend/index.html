@@ -61,6 +61,22 @@
       <div class="ihint"><span class="ikind" id="iKind"></span><span class="ihtxt" id="iHint"></span></div>
     </div>
   </div>
+  <!-- 時間模式的海底剖面時間軸（timeline.js）：圖例上的「時間」開關打開時才顯示，圖表會縮短讓出位置 -->
+  <section id="tdock" hidden aria-label="時間軸">
+    <div class="tbar">
+      <button id="tPreset" class="tpill" aria-haspopup="menu" title="快速選擇時間範圍">全部 ▾</button>
+      <span id="tSum" class="tsum" aria-live="polite"></span>
+      <span class="tsp"></span>
+      <span id="tKey" class="tkey" title="資料夾水溫：依資料夾裡的檔案修改時間上色"></span>
+      <button id="tScale" class="tlink" title="切換時間軸的尺度"></button>
+      <label class="tglow" title="幾天內改過的檔案會發光">發光 <select id="tGlow"><option value="3">3</option><option value="7">7</option><option value="14">14</option><option value="30">30</option></select> 天內</label>
+      <button id="tFold" class="tlink tfold" title="收起時間軸" aria-label="收起時間軸" aria-expanded="true">⌄</button>
+    </div>
+    <div class="tplot">
+      <svg id="tsvg" aria-label="海底地形：各時期有多少檔案。拖拉可以框選一段時間"></svg>
+      <div id="tTip" class="ttip"></div>
+    </div>
+  </section>
 </div>
 <!-- 右上角（固定位置）：「Aa」顯示設定（display.js）、版本號與作者（按一下開啟版本視窗，version.js） -->
 <div id="corner">
@@ -86,6 +102,8 @@
 </div>
 <!-- 路徑列「…」展開的選單 -->
 <div id="crumbMenu" class="menu" role="menu"></div>
+<!-- 時間軸的快速選項選單（timeline.js） -->
+<div id="tMenu" class="menu" role="menu"></div>
 <!-- 滑鼠提示框（interact.js）與畫面下方的提示訊息（util.js 的 toast） -->
 <div id="tooltip"></div>
 <div id="toast" role="status" aria-live="polite">

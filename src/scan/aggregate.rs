@@ -53,6 +53,7 @@ pub(super) fn aggregate(nodes: &mut Vec<Node>, limit: usize) -> bool {
                 m.size = m.size.saturating_add(n.size);
                 m.files += n.files;
                 m.merged += 1;
+                m.mtime = m.mtime.max(n.mtime); // 合併的項目裡最新的修改時間
             }
             let mid = nodes.len() as u32;
             nodes.push(m);
