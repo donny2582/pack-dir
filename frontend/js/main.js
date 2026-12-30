@@ -11,6 +11,7 @@
 //   interact.js  滑鼠命中測試、提示框、左右鍵動作
 //   chrome.js    路徑列、統計、圖例
 //   search.js    模糊搜尋：搜尋框、結果對話框、定位標示
+//   version.js   版本視窗：列出 GitHub 上的版本、更新或退版
 import { state, TOKEN } from './state.js';
 import { $, api } from './util.js';
 import { startLifecycle, markDead } from './lifecycle.js';
@@ -19,6 +20,7 @@ import { initBrowser, isBrowserOpen, closeBrowser } from './browser.js';
 import { initViz, onResize, zoomOut } from './viz.js';
 import { initInteractions } from './interact.js';
 import { initSearch, isSearchOpen, searchKey, focusSearch } from './search.js';
+import { initVersion, isVersionOpen, closeVersion } from './version.js';
 
 // 各模組綁定自己的按鈕與事件
 initSetup();
@@ -26,6 +28,7 @@ initBrowser();
 initViz();
 initInteractions();
 initSearch();
+initVersion();
 
 // 右上角「換資料夾」：回到設定畫面，路徑全選方便直接貼上新的
 $('#btnChange').onclick = () => {
@@ -39,6 +42,7 @@ $('#btnRescan').onclick = () => { if (state.data) startScan(state.data.root); };
 // 全域鍵盤：依序交給最上層的對話框處理，都沒開時才是圖表的快速鍵
 addEventListener('keydown', e => {
   if (isBrowserOpen()) { if (e.key === 'Escape') closeBrowser(); return; }
+  if (isVersionOpen()) { if (e.key === 'Escape') closeVersion(); return; }
   if (isSearchOpen()) { searchKey(e); return; }
   if (state.screen !== 'viz') return;
   // Ctrl+F：移到搜尋框（取代瀏覽器內建的「尋找」）

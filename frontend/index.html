@@ -28,8 +28,8 @@
     </div>
     <button id="btnRescan" title="用目前的設定重新掃描同一個資料夾">重新掃描</button>
     <button id="btnChange">換資料夾</button>
-    <!-- 作者與版本號（setup.js 的 fillSetup 依 /api/init 填入） -->
-    <span class="about" id="aboutBar"></span>
+    <!-- 作者與版本號（setup.js 的 fillSetup 依 /api/init 填入）；按一下開啟版本視窗（version.js） -->
+    <button class="about" id="aboutBar" title="版本：更新或退回舊版"></button>
   </header>
   <!-- 圖表區：圓圈畫在 svg 裡（viz.js），左下是統計、右下是副檔名圖例（chrome.js） -->
   <div id="viz">
@@ -39,7 +39,7 @@
   </div>
 </div>
 <!-- 設定畫面與掃描進度畫面蓋住工具列時，作者與版本號改顯示在畫面右上角 -->
-<div class="about" id="aboutCorner"></div>
+<button class="about" id="aboutCorner" title="版本：更新或退回舊版"></button>
 <!-- 滑鼠提示框（interact.js）與畫面下方的短暫訊息（util.js 的 toast） -->
 <div id="tooltip"></div>
 <div id="toast"></div>
@@ -116,6 +116,25 @@
       <button id="sCancel" class="ghost">取消</button>
       <button id="sReveal">在檔案總管中顯示</button>
       <button id="sGo" class="primary">定位到圖上</button>
+    </div>
+  </div>
+</div>
+
+<!-- 版本視窗（version.js）：列出 GitHub 上的版本，可以更新或退回舊版 -->
+<div id="verDlg" class="modal">
+  <div class="card vdlg" role="dialog" aria-labelledby="vTitle">
+    <div class="shead">
+      <span id="vTitle" class="ttl">版本</span>
+      <span id="vCurrent" class="sum"></span>
+    </div>
+    <p class="vnote">平常程式完全不連網路；按下「檢查 GitHub 上的版本」時才會連到 GitHub。
+      也可以<a id="vPage" target="_blank" rel="noopener noreferrer">在 GitHub 上查看所有版本</a>。</p>
+    <ul id="vList"></ul>
+    <div id="vMsg" class="vmsg"></div>
+    <div class="row end" style="margin-top:12px">
+      <button id="vClose" class="ghost">關閉</button>
+      <button id="vRestart" class="primary" style="display:none">立即重新啟動</button>
+      <button id="vCheck" class="primary">檢查 GitHub 上的版本</button>
     </div>
   </div>
 </div>

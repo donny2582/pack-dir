@@ -3,6 +3,7 @@
 use crate::cli::Initial;
 use crate::config::{
     CLOSE_GRACE, DISPLAY_LIMIT, HARD_LIMIT, MAX_DEPTH, STARTUP_TIMEOUT, STARTUP_TIMEOUT_MANUAL, TAB_TIMEOUT,
+    UPDATE_REPO,
 };
 use crate::scan::{self, Progress, ScanError, ScanOutput, ScanParams};
 use crate::settings::Settings;
@@ -10,7 +11,7 @@ use crate::util::{lock, make_token, spawn};
 use crate::{shell, win};
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -22,6 +23,10 @@ pub struct App {
     pub port: u16,
     /// 啟動參數整理後的結果（設定畫面預填的路徑、錯誤訊息）
     pub initial: Initial,
+    /// 以 --no-browser 啟動（更新後重新啟動時沿用）
+    pub no_browser: bool,
+    /// 要求立刻結束（更新後重新啟動時，新版已經開好）
+    exit_now: AtomicBool,
     /// 讀寫設定檔時的鎖（同一個程式內的多個請求不會同時寫檔）
     settings_lock: Mutex<()>,
     /// 程式啟動的時間（判斷「啟動後都沒有頁面連進來」）
@@ -71,11 +76,13 @@ struct ScanSlot {
 
 impl App {
     /// 建立程式狀態，並產生這次啟動專用的隨機 token。
-    pub fn new(port: u16, initial: Initial) -> Self {
+    pub fn new(port: u16, initial: Initial, no_browser: bool) -> Self {
         App {
             token: make_token(),
             port,
             initial,
+            no_browser,
+            exit_now: AtomicBool::new(false),
             settings_lock: Mutex::new(()),
             started: Instant::now(),
             scan: Mutex::new(ScanSlot {
@@ -125,8 +132,16 @@ impl App {
         lock(&self.life).startup_timeout = STARTUP_TIMEOUT_MANUAL;
     }
 
+    /// 要求程式在下一輪檢查時結束（更新後重新啟動用）。
+    pub fn request_exit(&self) {
+        self.exit_now.store(true, Ordering::Relaxed);
+    }
+
     /// 伺服器迴圈每 400 ms 問一次：是否該結束程式。
     pub fn should_exit(&self) -> bool {
+        if self.exit_now.load(Ordering::Relaxed) {
+            return true;
+        }
         let now = Instant::now();
         let mut l = lock(&self.life);
         // 太久沒心跳的分頁視為已關閉（瀏覽器當掉、電腦睡眠等，沒送出 shutdown 的情況）
@@ -230,6 +245,8 @@ impl App {
             // 版本號與作者來自 Cargo.toml（編譯時由 cargo 提供），顯示在畫面右上角
             "version": env!("CARGO_PKG_VERSION"),
             "author": env!("CARGO_PKG_AUTHORS"),
+            // 版本視窗裡「在 GitHub 上查看所有版本」的連結（不必連網路就能顯示）
+            "releasesPage": format!("https://github.com/{UPDATE_REPO}/releases"),
         })
     }
 

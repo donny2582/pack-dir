@@ -21,6 +21,11 @@ pub struct ScanOutput {
 }
 
 impl ScanOutput {
+    /// 掃描的根目錄（更新後重新啟動時，用來直接開啟同一個資料夾）。
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
     /// 節點 ID → (實際路徑, 是否為合併節點)。合併節點沒有自己的路徑，改用所在的資料夾。
     pub fn resolve(&self, id: u32) -> Option<(PathBuf, bool)> {
         let node = self.nodes.get(id as usize)?;

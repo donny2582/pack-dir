@@ -48,8 +48,13 @@ input[type=checkbox] { accent-color: var(--accent); vertical-align: -2px; }
 .seg button { border: 0; border-radius: 0; background: transparent; color: var(--muted); padding: 5px 10px; }
 .seg button.on { background: #30363d; color: var(--text); }
 /* 右上角的作者與版本號：圖表畫面放在工具列最右邊；設定、進度畫面蓋住工具列時改用固定在右上角的那一個 */
-.about { color: var(--muted); font-size: 12px; white-space: nowrap; flex: none; }
-#aboutCorner { position: fixed; top: 12px; right: 16px; z-index: 21; display: none; pointer-events: none; }
+/* 外觀像文字連結的按鈕；按一下開啟版本視窗 */
+.about {
+  color: var(--muted); font-size: 12px; white-space: nowrap; flex: none;
+  background: none; border: 0; padding: 2px 4px; cursor: pointer;
+}
+.about:hover { color: var(--text); text-decoration: underline; border: 0; }
+#aboutCorner { position: fixed; top: 12px; right: 16px; z-index: 21; display: none; }
 body[data-screen="setup"] #aboutCorner, body[data-screen="scanning"] #aboutCorner { display: block; }
 /* 搜尋框與「查詢」按鈕黏在一起 */
 .search { display: flex; flex: none; }
@@ -207,3 +212,23 @@ label.l { display: block; color: var(--muted); margin: 14px 0 6px; font-size: 12
 .hidn { font-size: 11px; color: var(--warn); white-space: nowrap; flex: none; }
 .snote { color: var(--warn); font-size: 12px; margin-top: 6px; min-height: 0; }
 .snote:empty { display: none; }
+
+/* ───────── 版本視窗 ───────── */
+.card.vdlg { width: min(720px, 94vw); max-height: 86vh; display: flex; flex-direction: column; }
+.vnote { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
+.vnote a, #vList a { color: var(--accent); cursor: pointer; }
+#vList {
+  list-style: none; margin: 0; padding: 4px; overflow: auto; min-height: 60px; flex: 1;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--bg);
+}
+#vList li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 6px; }
+#vList li + li { border-top: 1px solid var(--panel2); }
+#vList li.empty { color: var(--muted); }
+#vList .vmain { flex: 1; min-width: 0; }
+#vList .vtag { font-weight: 600; font-size: 14px; margin-right: 8px; }
+#vList .vdate { color: var(--muted); font-size: 12px; }
+#vList .vtxt { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+#vList li.cur { background: rgba(63, 185, 80, .08); }  /* 目前使用的版本 */
+.vmsg { margin-top: 10px; font-size: 13px; min-height: 1.2em; white-space: pre-wrap; }
+.vmsg.err { color: #ffa198; }
+.vmsg.ok { color: #3fb950; }

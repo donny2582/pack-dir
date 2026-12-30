@@ -5,7 +5,7 @@ use crate::cli::{normalize_input, to_dir};
 use crate::config::MAX_DEPTH;
 use crate::scan::ScanParams;
 use crate::settings::clean_excludes;
-use crate::{shell, win};
+use crate::{shell, update, win};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::ffi::OsStr;
@@ -54,6 +54,13 @@ pub fn dispatch(app: &Arc<App>, path: &str, is_post: bool, tab: &str, body: &str
         "/api/search" => search(app, body),
         "/api/open" => node_action(app, body, false),
         "/api/reveal" => node_action(app, body, true),
+        // 版本視窗（只有使用者按下按鈕時才會呼叫，才會連到 GitHub）
+        "/api/releases" => match update::list() {
+            Ok(v) => (200, v),
+            Err(msg) => (502, json!({ "error": msg })),
+        },
+        "/api/update" => install_version(body),
+        "/api/restart" => restart(app),
         _ => (404, json!({ "error": "未知的 API" })),
     };
     Reply::Json(status, value)
@@ -179,6 +186,40 @@ fn search(app: &Arc<App>, body: &str) -> (u16, Value) {
     match out.search(q, r.scope) {
         Ok(v) => (200, v),
         Err(msg) => (400, json!({ "error": msg })),
+    }
+}
+
+// ───────── 版本視窗：更新、退版、重新啟動 ─────────
+
+/// POST /api/update 的內容：只給版本標籤，下載網址由後端自己向 GitHub 查詢。
+#[derive(Deserialize)]
+struct UpdateReq {
+    /// 例如 "v0.1.0"
+    tag: String,
+}
+
+/// 下載並安裝指定版本（更新或退版）。
+fn install_version(body: &str) -> (u16, Value) {
+    let Ok(r) = serde_json::from_str::<UpdateReq>(body) else { return bad_request() };
+    let tag = r.tag.trim();
+    if tag.is_empty() || tag.len() > 64 {
+        return bad_request();
+    }
+    match update::install(tag) {
+        Ok(v) => (200, v),
+        Err(msg) => (502, json!({ "error": msg })),
+    }
+}
+
+/// 以新版重新啟動（開啟同一個資料夾），然後讓目前的程式結束。
+fn restart(app: &Arc<App>) -> (u16, Value) {
+    let root = app.output().map(|o| o.root().to_path_buf());
+    match update::restart(root.as_deref(), app.no_browser) {
+        Ok(()) => {
+            app.request_exit();
+            ok()
+        }
+        Err(msg) => (500, json!({ "error": msg })),
     }
 }
 

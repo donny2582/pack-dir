@@ -11,6 +11,8 @@
 //! - `app`      程式狀態：掃描工作、分頁生命週期（自動結束）
 //! - `scan`     掃描資料夾、合併過多的節點、輸出 JSON、搜尋
 //! - `fuzzy`    模糊搜尋（錯字、同音字、拼音、縮寫、單複數）
+//! - `update`   版本視窗：列出 GitHub 上的版本、更新或退版、重新啟動
+//! - `net`      版本視窗用的 HTTPS 下載（WinHTTP）與 SHA-256
 //! - `server`   HTTP 請求處理：Host／token 檢查與路由
 //! - `api`      各個 /api/* 的處理函式
 //! - `web`      內嵌的前端檔案
@@ -33,10 +35,12 @@ mod app;
 mod cli;
 mod config;
 mod fuzzy;
+mod net;
 mod scan;
 mod server;
 mod settings;
 mod shell;
+mod update;
 mod util;
 mod web;
 mod win;
@@ -76,6 +80,9 @@ fn main() {
         return;
     }
 
+    // 記下 exe 的位置，並刪掉上次更新或退版留下的舊版 exe
+    update::init();
+
     let initial = cli::resolve_initial(&cli.paths);
     // 埠號 0 = 由作業系統挑一個沒在用的埠；只綁 127.0.0.1，區網的其他電腦連不進來
     let server = match Server::http("127.0.0.1:0") {
@@ -89,7 +96,7 @@ fn main() {
         notify("無法取得本機伺服器的埠號。", true);
         return;
     };
-    let app = Arc::new(App::new(port, initial));
+    let app = Arc::new(App::new(port, initial, cli.no_browser));
 
     // 帶路徑啟動（例如從右鍵選單）時，不等瀏覽器開好就先開始掃描。
     if let Some(root) = app.initial.root.clone() {

@@ -1,6 +1,7 @@
 # circle_viz：資料夾圓圈架構圖
 
-Windows 專用、100% 離線運作的單檔工具（約 1 MB）。以 D3.js Circle Packing 把資料夾畫成圓圈圖，依副檔名配色。
+Windows 專用、離線運作的單檔工具（約 1 MB）。以 D3.js Circle Packing 把資料夾畫成圓圈圖，依副檔名配色。
+平常完全不連網路；只有在版本視窗按下「檢查 GitHub 上的版本」或安裝某個版本時，才會連到 GitHub。
 
 作者：XiangYun · 原始碼：<https://github.com/donny2582/pack-dir> · [下載最新版](https://github.com/donny2582/pack-dir/releases/latest)
 
@@ -19,7 +20,7 @@ Windows 專用、100% 離線運作的單檔工具（約 1 MB）。以 D3.js Circ
   - [2. 後端模組（src/）](#backend)：
     [main](#be-main) · [config](#be-config) · [cli](#be-cli) · [settings](#be-settings) · [app](#be-app) ·
     [scan](#be-scan) · [fuzzy](#be-fuzzy) · [server](#be-server) · [api](#be-api) · [web](#be-web) ·
-    [shell](#be-shell) · [win](#be-win) · [util](#be-util) · [build.rs 與圖示](#be-build) · [更新與發佈腳本](#be-tools)
+    [shell](#be-shell) · [win](#be-win) · [util](#be-util) · [build.rs 與圖示](#be-build) · [更新與發佈腳本](#be-tools) · [版本視窗](#be-update)
   - [3. HTTP API](#api)
   - [4. 資料格式](#formats)：
     [掃描結果](#fmt-result) · [節點種類](#fmt-kind) · [設定檔](#fmt-settings) · [搜尋結果](#fmt-search)
@@ -34,7 +35,18 @@ Windows 專用、100% 離線運作的單檔工具（約 1 MB）。以 D3.js Circ
 **下載**：到 [Releases](https://github.com/donny2582/pack-dir/releases) 下載 `circle_viz.exe`，放到任何資料夾（例如 `C:\Tools\circle_viz\`）就能用，不需要安裝。
 想在資料夾上按右鍵開啟，在 exe 所在的位置執行一次 `circle_viz.exe --install`（見〈[檔案總管右鍵選單](#context-menu)〉）。
 
-**更新或退回舊版**：執行 `tools\update.cmd`（或 `tools\update.ps1`）。它會列出 GitHub 上所有版本，輸入編號就會下載並取代目前的 exe：
+**更新或退回舊版（程式內，v0.2.0 起）**：
+
+1. 點畫面右上角的「author: XiangYun · v0.2.0」，開啟版本視窗。
+2. 按「檢查 GitHub 上的版本」，列出 GitHub 上的所有版本（最新的在最上面，目前使用的版本會標示出來）。
+3. 比目前新的版本按「更新到這版」，比較舊的按「退回這版」；確認後會下載、驗證 SHA-256，並取代目前的 exe。
+   想先看某一版改了什麼，按「在 GitHub 查看」；視窗上方也有「在 GitHub 上查看所有版本」的連結。
+4. 按「立即重新啟動」改用新安裝的版本（會開啟同一個資料夾）；或之後關掉分頁，下次開啟時就是新版本。
+
+被取代的舊 exe 會先改名成 `circle_viz.old.exe`（正在執行的 exe 無法直接覆蓋），下次啟動時自動刪除。
+exe 放在需要系統管理員權限的位置（例如 Program Files）時無法替換，請放在一般資料夾。
+
+**用腳本更新或退回舊版**（v0.1.0 沒有版本視窗時，或想用命令列）：執行 `tools\update.cmd`（或 `tools\update.ps1`）。它會列出 GitHub 上所有版本，輸入編號就會下載並取代目前的 exe：
 
 ```
 目前安裝：v0.1.0　位置：C:\...\dist\circle_viz.exe
@@ -51,7 +63,7 @@ Windows 專用、100% 離線運作的單檔工具（約 1 MB）。以 D3.js Circ
 .\tools\update.ps1 -Target C:\Tools\circle_viz\circle_viz.exe   # 指定要更新哪一個 exe
 ```
 
-- `circle_viz.exe` 本身完全不連網路，只有執行這個腳本時才會連到 GitHub。
+- 這個腳本與 exe 是分開的：用腳本時 exe 本身不會連網路。
 - 下載後會比對 GitHub 提供的檔案大小與 SHA-256，不符就取消，不會換掉原本的 exe。
 - 程式正在執行時無法取代，請先關掉它的瀏覽器分頁（約 5 秒後程式會自動結束）。
 - 沒有指定 `-Target` 時，依序找「和腳本同一個資料夾的 circle_viz.exe」、「`..\dist\circle_viz.exe`」。
@@ -91,6 +103,8 @@ src/
   scan/aggregate.rs  節點太多時依大小優先展開、合併、收合
   scan/output.rs   輸出前端用的 JSON、用節點 ID 查回路徑
   scan/search.rs   在掃描結果中搜尋（含合併／收合、圖上沒有單獨顯示的項目）
+  update.rs        版本視窗：列出 GitHub 上的版本、下載驗證、替換 exe、重新啟動
+  net.rs           版本視窗用的 HTTPS 下載（WinHTTP）與 SHA-256（CNG）
   fuzzy/mod.rs     模糊比對：各種比對方式與評分
   fuzzy/text.rs    名稱正規化（大小寫、全形半形、繁轉簡、拼音形式）
   fuzzy/algo.rs    子字串、容錯子字串（Myers 演算法）、縮寫
@@ -115,6 +129,7 @@ frontend/
   js/interact.js   滑鼠命中測試、提示框、左右鍵動作
   js/chrome.js     路徑列、統計、圖例
   js/search.js     搜尋框、結果對話框、定位標示
+  js/version.js    版本視窗：更新或退回舊版
 assets/
   d3.v7.min.js     D3.js（下載）
   icon-source.webp 圖示原圖
@@ -162,6 +177,7 @@ cargo build --release
 | 右鍵點任何圓 | 開啟檔案總管並反白選取 |
 | 點背景、Esc、Backspace | 回上一層 |
 | 上方搜尋框輸入後按 Enter 或「查詢」（Ctrl+F 移到搜尋框） | 在目前放大的資料夾中模糊搜尋，跳出結果視窗確認是哪一個（見[模糊搜尋](#search)） |
+| 點右上角「author · 版本號」 | 開啟版本視窗：檢查 GitHub 上的版本、更新或退回舊版（見[下載、更新與退版](#download)） |
 
 - 設定（深度、略過清單、最近使用）存在 `%APPDATA%\CircleViz\settings.json`，每次存檔都會先讀最新內容，同時開好幾個視窗也不會互相覆蓋。
 - 關閉分頁約 5 秒後程式自動結束；分頁閒置超過 150 秒沒有回應，或啟動後 90 秒都沒有頁面連進來，也會自動結束。
@@ -207,7 +223,7 @@ Windows 11 的新式右鍵選單不會顯示這類項目，請在「顯示其他
 
 ## <a id="version"></a>版本號
 
-目前版本：**0.1.0**，採用[語意化版本](https://semver.org/lang/zh-TW/)（主版號.次版號.修訂號）：
+目前版本：**0.2.0**，採用[語意化版本](https://semver.org/lang/zh-TW/)（主版號.次版號.修訂號）：
 
 - **修訂號**：修正錯誤，例如 0.1.0 → 0.1.1。
 - **次版號**：新增功能、但原本的用法不變，例如 0.1.0 → 0.2.0。
@@ -219,7 +235,7 @@ Windows 11 的新式右鍵選單不會顯示這類項目，請在「顯示其他
 |---|---|
 | exe 的檔案資訊 | 在 `circle_viz.exe` 上按右鍵 →「內容」→「詳細資料」：檔案版本、產品版本、產品名稱 |
 | 命令列 | `circle_viz.exe --version` |
-| 畫面 | 右上角「author: XiangYun · v0.1.0」（作者來自 `Cargo.toml` 的 `authors`）；滑鼠停在左上角「圓圈架構圖」上 |
+| 畫面 | 右上角「author: XiangYun · v0.2.0」（作者來自 `Cargo.toml` 的 `authors`；按一下開啟版本視窗）；滑鼠停在左上角「圓圈架構圖」上 |
 | API | `/api/init` 回應的 `version`、`author` 欄位 |
 
 發佈新版本的步驟（需要已登入的 [GitHub CLI](https://cli.github.com/)）：
@@ -265,6 +281,7 @@ circle_viz.exe [路徑]
  ├─ cli::parse()                 解析參數（修正 "C:\資料夾\" 的引號問題）
  ├─ --help / --version       →  顯示用法或版本號後結束
  ├─ --install / --uninstall  →  shell::install_menu() / uninstall_menu()，顯示結果後結束
+ ├─ update::init()               記下 exe 位置，刪掉上次更新留下的舊版 exe
  ├─ Server::http("127.0.0.1:0")  綁定隨機埠
  ├─ App::new()                   產生隨機 token，建立程式狀態
  ├─ 有給路徑 → App::start_scan()  在背景執行緒開始掃描（不等瀏覽器）
@@ -307,6 +324,8 @@ circle_viz.exe [路徑]
 | `CLOSE_GRACE` | 5 秒 | 最後一個分頁關閉後等多久才結束（涵蓋按 F5 重新整理） |
 | `STARTUP_TIMEOUT` | 90 秒 | 啟動後都沒有頁面連進來就結束 |
 | `STARTUP_TIMEOUT_MANUAL` | 600 秒 | 自動開瀏覽器失敗、要使用者手動開網址時的等待時間 |
+| `UPDATE_REPO` | `donny2582/pack-dir` | 版本視窗查詢與下載的 GitHub repo |
+| `UPDATE_ASSET` | `circle_viz.exe` | GitHub Release 裡附的 exe 檔名 |
 | `USAGE` | 文字 | `--help` 的說明 |
 
 #### <a id="be-cli"></a>2.3 `cli.rs`：命令列參數
@@ -351,6 +370,8 @@ App（以 Arc<App> 在各執行緒間共用）
 ├─ token: String            每次啟動隨機產生的 128 位元存取權杖
 ├─ port: u16
 ├─ initial: Initial          啟動參數整理後的結果
+├─ no_browser: bool          以 --no-browser 啟動（更新後重新啟動時沿用）
+├─ exit_now: AtomicBool      要求立刻結束（更新後重新啟動，新版已經開好）
 ├─ settings_lock: Mutex<()>  讀寫設定檔時的鎖
 ├─ started: Instant
 ├─ scan: Mutex<ScanSlot>
@@ -372,6 +393,7 @@ App（以 Arc<App> 在各執行緒間共用）
 | `heartbeat(tab)` / `bye(tab)` | 記錄分頁心跳／分頁關閉 |
 | `extend_startup_timeout()` | 瀏覽器沒開成功時，把啟動等待時間拉長到 600 秒 |
 | `should_exit()` | 判斷是否該結束（規則見[第 7 節](#lifecycle)） |
+| `request_exit()` | 要求下一輪就結束（`/api/restart` 開好新版之後呼叫） |
 | `settings()` | 從檔案讀取最新設定 |
 | `update_settings(change)` | 讀檔 → 修改 → 存檔 → 回傳；每次都重讀，多個視窗不會互相覆蓋 |
 | `start_scan(params)` | 取消前一次掃描、`seq + 1`，在背景執行緒執行 `scan_tree` + `build_output`（用 `catch_unwind` 包住，不讓 panic 拖垮程式） |
@@ -595,7 +617,24 @@ Query
     - 版本號與說明取自 cargo 提供的 `CARGO_PKG_VERSION*`、`CARGO_PKG_DESCRIPTION`
   - 只在 Windows + GNU 目標時執行；讀不到 ico 時只顯示警告，exe 用預設圖示，版本資訊照樣嵌入。
 
-#### <a id="be-tools"></a>2.15 `tools/update.ps1`、`tools/build-release.ps1`：更新與發佈
+#### <a id="be-update"></a>2.15 `update.rs` 與 `net.rs`：版本視窗
+
+使用方式見〈[下載、更新與退版](#download)〉。只有使用者在版本視窗按下按鈕時才會連網路。
+
+| 函式 | 功能 |
+|---|---|
+| `update::init()` | 啟動時記下 exe 的位置（替換時正在執行的 exe 會被改名，之後再查詢可能拿到改名後的路徑），並刪掉上次留下的 `circle_viz.old*.exe`、`circle_viz.new.exe` |
+| `update::list()` | `/api/releases`：呼叫 GitHub API 取得版本清單；每一版附上 `cmp`（1 比目前新、-1 比較舊、0 目前使用）與 `installable`（有附 exe 且 GitHub 提供了 SHA-256） |
+| `update::install(tag)` | `/api/update`：前端只給版本標籤，下載網址與 SHA-256 由後端重新向 GitHub 查詢 → 下載 → 比對大小、SHA-256、`MZ` 檔頭 → `replace_exe()` |
+| `replace_exe(data)` | 寫成 `.new.exe` → 把正在執行的 exe 改名成 `.old.exe`（執行中的 exe 不能覆蓋，但可以改名）→ 把 `.new.exe` 改成原本的名字；任何一步失敗都會還原 |
+| `update::restart(root, no_browser)` | `/api/restart`：用同一個資料夾與 `--no-browser` 設定啟動新的 exe，接著目前的程式結束 |
+| `compare(a, b)` | 依數字逐段比較版本號（1.10.0 比 1.9.0 新） |
+| `net::get(url, accept, max)` | WinHTTP 的 HTTPS GET：自動套用系統 Proxy 設定、跟隨轉址、逾時、大小上限；常見錯誤碼轉成中文說明 |
+| `net::sha256_hex(data)` | 用 Windows CNG 的 `BCryptHash` 計算 SHA-256 |
+
+前端是 `frontend/js/version.js`：點右上角的版本號開啟視窗 → 檢查 → 每一版有「在 GitHub 查看」連結與「更新到這版／退回這版」按鈕 → `confirm()` 確認 → 安裝 → 「立即重新啟動」。
+
+#### <a id="be-tools"></a>2.16 `tools/update.ps1`、`tools/build-release.ps1`：更新與發佈
 
 使用方式見〈[下載、更新與退版](#download)〉與〈[版本號](#version)〉。
 
@@ -615,7 +654,7 @@ Query
 
 | 路徑 | 方法 | 請求內容 | 回應 |
 |---|---|---|---|
-| `/api/init` | GET | — | `path` `error` `settings{depth,excludes,hidden}` `recent` `shortcuts[{name,path}]` `drives` `displayLimit` `hardLimit` `maxDepth` `status` `version` `author` |
+| `/api/init` | GET | — | `path` `error` `settings{depth,excludes,hidden}` `recent` `shortcuts[{name,path}]` `drives` `displayLimit` `hardLimit` `maxDepth` `status` `version` `author` `releasesPage` |
 | `/api/progress` | GET | — | `seq` `status`（idle/running/done/cancelled/error）`error` `count` `current` |
 | `/api/result` | GET | — | 掃描結果（[第 4.1 節](#fmt-result)） |
 | `/api/heartbeat` | POST | — | `{ok:true}`；記錄這個分頁還開著 |
@@ -626,6 +665,9 @@ Query
 | `/api/search` | POST | `{seq, q, scope}`（scope 0 = 整個掃描範圍；q 最多 100 字） | 搜尋結果（[第 4.4 節](#fmt-search)） |
 | `/api/open` | POST | `{seq, id}` | 用預設程式開啟節點 |
 | `/api/reveal` | POST | `{seq, id}` | 在檔案總管中反白；合併節點改開所在資料夾 |
+| `/api/releases` | POST | `{}` | 連到 GitHub 取得版本清單：`current` `repo` `releasesPage` `exe` `releases[{tag,date,pre,notes,page,size,installable,cmp}]`；連不上時 502 |
+| `/api/update` | POST | `{tag}` | 下載、驗證並安裝該版本（更新或退版）；失敗時 502 |
+| `/api/restart` | POST | `{}` | 以新安裝的版本重新啟動，接著目前的程式結束 |
 
 錯誤回應的格式是 `{error: "訊息"}`：
 
@@ -787,6 +829,8 @@ Query
 | | `render()` `markName()` `select()` | 結果視窗、標示符合的字、↑↓ 選擇 |
 | | `go(it)` | 定位：資料夾直接進入；其他放大到所在資料夾並 `setMark()` |
 | | `reveal(it)` `searchKey(e)` `focusSearch()` | 在檔案總管中顯示、對話框鍵盤操作、Ctrl+F |
+| `version.js` | `openVersion()` `check()` `render()` | 點右上角版本號開啟視窗、向後端要 GitHub 版本清單、列出每一版與按鈕 |
+| | `install(rel, r)` `restart()` | 確認後安裝（更新或退版）、以新版重新啟動 |
 
 #### <a id="fe-layers"></a>5.3 畫面圖層
 
@@ -794,7 +838,8 @@ Query
   - `#viz` 裡的 `<svg>` 有兩個群組：`g.circles` 放圓圈，`g.labels` 放文字與搜尋標示。
   - `#viz` 另外還有左下統計 `#stats` 與右下圖例 `#legend`。
 - `#setup`、`#scanning`：蓋在圖表上的全螢幕畫面。
-- `#browser`、`#searchDlg`：對話框（`.modal`）。
+- `#browser`、`#searchDlg`、`#verDlg`：對話框（`.modal`）。
+- `#aboutBar`（工具列最右邊）與 `#aboutCorner`（設定、進度畫面的右上角）：作者與版本號，按一下開啟版本視窗。
 - `#tooltip`、`#toast`、`#dead`：提示框、短暫訊息、「程式已結束」橫幅。
 
 [↑ 回到目錄](#toc)
@@ -810,6 +855,8 @@ Query
 | 點擊劫持、注入腳本 | CSP 只允許同源腳本（不允許內嵌腳本）、`X-Frame-Options: DENY`；放進 innerHTML 的文字一律經過 `esc()` |
 | 誤開可執行檔 | `.exe` `.bat` `.ps1` `.py` `.js` `.lnk` 等類型開啟前先確認 |
 | DLL 劫持 | `icu.dll` 只從 System32 載入 |
+| 不必要的連網 | 只有在版本視窗按下「檢查」或「安裝」時才連到 GitHub；平常完全不連網路 |
+| 下載到被竄改的 exe | 前端只能指定版本標籤；下載網址與 SHA-256 由後端向 GitHub API 查詢，下載後比對大小、SHA-256 與 `MZ` 檔頭，不符就取消；沒有 SHA-256 的版本不允許安裝 |
 
 [↑ 回到目錄](#toc)
 
@@ -821,6 +868,7 @@ Query
 - 從來沒有分頁連進來 → 啟動 90 秒後結束；瀏覽器沒開成功時延長到 600 秒。
 - 曾經有分頁、現在一個都沒有 → 等 5 秒後結束，讓按 F5 重新整理的分頁有時間重新連上。
 - 分頁關閉時，前端用 `sendBeacon` 送出 `/api/shutdown`，所以通常關閉約 5 秒後就結束；沒送成功也會在心跳逾時後結束。
+- 在版本視窗按「立即重新啟動」時，新版開好後呼叫 `request_exit()`，目前的程式立刻結束。
 
 [↑ 回到目錄](#toc)
 
@@ -841,6 +889,7 @@ Query
 | 右鍵選單的文字或位置 | `src/shell.rs` 的 `MENU_TEXT`、`MENU_KEYS` | [2.11](#be-shell) |
 | exe 圖示 | `tools/make_icon.ps1` 產生 `assets/app.ico`，再重新編譯 | [2.14](#be-build)、[更換 exe 圖示](#icon) |
 | 版本號、作者 | `Cargo.toml` 的 `version`、`authors` | [版本號](#version) |
-| 發佈新版本、更新腳本 | `tools/build-release.ps1`、`tools/update.ps1` | [2.15](#be-tools)、[下載、更新與退版](#download) |
+| 發佈新版本、更新腳本 | `tools/build-release.ps1`、`tools/update.ps1` | [2.16](#be-tools)、[下載、更新與退版](#download) |
+| 版本視窗連到哪個 GitHub repo | `src/config.rs` 的 `UPDATE_REPO`（`tools/update.ps1` 的 `-Repo` 預設值也要一起改） | [2.15](#be-update) |
 
 [↑ 回到目錄](#toc)

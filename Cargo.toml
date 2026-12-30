@@ -3,7 +3,7 @@
 
 [package]
 name = "circle_viz"          # 產出的 exe 名稱
-version = "0.1.0"            # 版本號：顯示在畫面右上角、--version、exe 的檔案資訊
+version = "0.2.0"            # 版本號：顯示在畫面右上角、--version、exe 的檔案資訊
 authors = ["XiangYun"]       # 作者：顯示在畫面右上角
 edition = "2021"
 description = "Windows 專用、100% 離線運作的資料夾圓圈架構圖"

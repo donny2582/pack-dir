@@ -25,6 +25,11 @@ pub const STARTUP_TIMEOUT: Duration = Duration::from_secs(90);
 /// 無法自動開啟瀏覽器、需要使用者手動開網址時，等久一點
 pub const STARTUP_TIMEOUT_MANUAL: Duration = Duration::from_secs(600);
 
+/// 版本視窗查詢與下載的 GitHub repo（擁有者/名稱）
+pub const UPDATE_REPO: &str = "donny2582/pack-dir";
+/// GitHub Release 裡附的 exe 檔名
+pub const UPDATE_ASSET: &str = "circle_viz.exe";
+
 /// `--help` 顯示的說明（Release 版以對話框顯示）
 pub const USAGE: &str = "用法：
   circle_viz.exe [資料夾路徑]
