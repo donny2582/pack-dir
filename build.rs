@@ -225,11 +225,11 @@ fn version_info() -> Vec<u8> {
 
     // 文字資訊：表格名稱 "040404B0" = 語言 0x0404（中文-台灣）+ 字碼頁 0x04B0（UTF-16）
     let strings = [
-        ver_string("FileDescription", "資料夾圓圈架構圖"), // 工作管理員與「內容」顯示的說明
+        ver_string("FileDescription", "深潛 DeepDive"), // 工作管理員與「內容」顯示的說明（程式在畫面上的名稱）
         ver_string("FileVersion", &version),
         ver_string("InternalName", &name),
         ver_string("OriginalFilename", &format!("{name}.exe")),
-        ver_string("ProductName", "資料夾圓圈架構圖（circle_viz）"),
+        ver_string("ProductName", "深潛 DeepDive"),
         ver_string("ProductVersion", &version),
         ver_string("Comments", &description),
     ];

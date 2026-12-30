@@ -4,6 +4,7 @@ import { $, nf, fmtSize, fmtDate, esc, displayName, pathOf } from './util.js';
 import { extOf } from './colors.js';
 import { svg, zoomTo, zoomOut, ripple } from './viz.js';
 import { select, selectedNode, clearSelection, primaryAction, revealNode } from './info.js';
+import { filtering, isHit } from './filter.js';
 
 /**
  * 找出螢幕座標底下的節點：
@@ -168,6 +169,60 @@ function release() {
 function clickNode(n) {
   if (zoomable(n)) zoomTo(n);
   else select(n);
+}
+
+// ───────── 鍵盤：方向鍵、Enter ─────────
+
+/** 方向鍵 → 方向（版面座標的 y 往下是正） */
+const DIRS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+/**
+ * 方向鍵：在目前這一層（焦點的直接子項、畫面上看得到的）的圓圈之間移動選取，選到的顯示資訊卡。
+ * - 還沒選取時，先選最大的那一顆。
+ * - 往那個方向找：前進的距離加上兩倍的偏離距離最小的那一顆；偏離超過約 65° 的不算（那個方向沒有就不動）。
+ * - 有篩選時只在符合的圓之間移動（都不符合時才用全部）。
+ * 回傳 true 代表按鍵處理掉了（main.js 會擋掉瀏覽器的捲動）。
+ */
+export function arrowMove(key) {
+  const d = DIRS[key];
+  const f = state.focus;
+  if (!d || !f || !f.children || state.animating) return false;
+  const all = f.children.filter(c => state.visibleIds.has(c.data.i));
+  if (!all.length) return false;
+  const hits = filtering() ? all.filter(c => isHit(c.data.i)) : all;
+  const cands = hits.length ? hits : all;
+  const cur = selectedNode();
+  let next = null;
+  if (!cur || cur.parent !== f) {
+    next = cands.reduce((a, b) => (b.r > a.r ? b : a));
+  } else {
+    let best = Infinity;
+    for (const c of cands) {
+      if (c === cur) continue;
+      const vx = c.x - cur.x, vy = c.y - cur.y;
+      const along = vx * d[0] + vy * d[1];            // 往這個方向前進多少
+      if (along <= 1e-9) continue;
+      const across = Math.abs(vx * d[1] - vy * d[0]); // 偏離這個方向多少
+      if (across > along * 2.2) continue;
+      const score = along + across * 2;
+      if (score < best) { best = score; next = c; }
+    }
+  }
+  if (next) { hideTip(); select(next); }
+  return true;
+}
+
+/** Enter：選取的是有內容的資料夾就放大進入（和按一下一樣），其他用 primaryAction（和按兩下一樣） */
+export function enterNode(n) {
+  if (zoomable(n)) { clearSelection(); zoomTo(n); } else primaryAction(n);
+}
+
+/** Backspace：回上一層，並選取剛才所在的資料夾（接著按方向鍵就能從它繼續移動） */
+export function backOut() {
+  const from = state.focus;
+  if (!from || !from.parent || state.animating) return;
+  zoomOut();
+  select(from);
 }
 
 /** 記下滑鼠位置：px/py 是相對於 SVG 的座標（命中測試用），mx/my 是視窗座標（擺提示框用） */

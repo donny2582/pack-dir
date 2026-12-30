@@ -62,6 +62,7 @@ unsafe extern "system" {
     fn RegCloseKey(key: Hkey) -> i32;
     fn RegDeleteTreeW(key: Hkey, sub: *const u16) -> i32;
     fn RegDeleteKeyW(key: Hkey, sub: *const u16) -> i32;
+    fn RegGetValueW(key: Hkey, sub: *const u16, value: *const u16, flags: u32, kind: *mut u32, data: *mut c_void, len: *mut u32) -> i32;
 }
 
 /// 轉成 Win32 API 要的 UTF-16 字串（結尾補 0）。
@@ -168,6 +169,26 @@ pub fn reg_set(sub: &str, name: Option<&str>, value: &OsStr) -> Result<(), Strin
         return Err(format!("無法寫入登錄值 HKCU\\{sub}（錯誤碼 {rc}）"));
     }
     Ok(())
+}
+
+/// 讀取 HKEY_CURRENT_USER 底下的字串值（name 為 None 代表「預設值」）；不存在或不是字串時回傳 None。
+pub fn reg_get(sub: &str, name: Option<&str>) -> Option<OsString> {
+    let sub_w = wide(OsStr::new(sub));
+    let name_w = name.map(|n| wide(OsStr::new(n)));
+    let np = name_w.as_ref().map_or(null(), |n| n.as_ptr());
+    // RRF_RT_REG_SZ = 0x2：只接受字串。先問長度（位元組，含結尾的 0），再讀內容
+    let mut len: u32 = 0;
+    let rc = unsafe { RegGetValueW(hkcu(), sub_w.as_ptr(), np, 0x2, null_mut(), null_mut(), &mut len) };
+    if rc != 0 || len < 2 {
+        return None;
+    }
+    let mut buf = vec![0u16; (len as usize).div_ceil(2)];
+    let rc = unsafe { RegGetValueW(hkcu(), sub_w.as_ptr(), np, 0x2, null_mut(), buf.as_mut_ptr().cast(), &mut len) };
+    if rc != 0 {
+        return None;
+    }
+    let end = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    Some(OsString::from_wide(&buf[..end]))
 }
 
 /// 刪除 HKEY_CURRENT_USER 底下的機碼（含所有子機碼）；本來就不存在時視為成功。

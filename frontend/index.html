@@ -80,6 +80,7 @@
 </div>
 <!-- 右上角（固定位置）：「Aa」顯示設定（display.js）、版本號與作者（按一下開啟版本視窗，version.js） -->
 <div id="corner">
+  <button id="helpBtn" title="操作說明與快捷鍵（?）" aria-haspopup="dialog" aria-label="操作說明">?</button>
   <button id="dispBtn" title="顯示設定：外觀、文字大小" aria-haspopup="dialog">Aa</button>
   <button class="about" id="about" title="版本：更新或退回舊版"><span class="av"></span><span class="aa"></span></button>
 </div>
@@ -223,6 +224,110 @@
     <div class="row end">
       <button id="cCancel" class="ghost">取消</button>
       <button id="cOk" class="primary">確定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 操作說明（help.js）：右上角的「?」或按 ? 打開。第 1 頁是畫面介紹與滑鼠點擊的差異，第 2 頁是快捷鍵 -->
+<div id="helpDlg" class="modal">
+  <div class="card hdlg" role="dialog" aria-labelledby="hTitle">
+    <div class="hhead">
+      <span id="hTitle" class="ttl">操作說明</span>
+      <div class="htabs" role="tablist" aria-label="頁面">
+        <button role="tab" data-page="0">畫面與滑鼠</button><button role="tab" data-page="1">快捷鍵</button>
+      </div>
+      <button class="hclose" id="hClose" title="關閉（Esc）" aria-label="關閉">✕</button>
+    </div>
+    <div class="hview">
+      <!-- 第 1 頁：畫面介紹（示意圖上的編號對應右邊的說明）、滑鼠點擊的差異、圓圈的樣子 -->
+      <section class="hpage" data-page="0" role="tabpanel" aria-label="畫面與滑鼠">
+        <div class="hintro">
+          <svg class="hmap" viewBox="0 0 300 200" aria-hidden="true">
+            <rect class="m-frame" x="1" y="1" width="298" height="198" rx="8"/>
+            <rect class="m-top" x="1" y="1" width="298" height="26" rx="8"/><rect class="m-top" x="1" y="14" width="298" height="13"/>
+            <rect class="m-ui" x="10" y="8" width="54" height="10" rx="3"/><rect class="m-ui" x="70" y="8" width="70" height="10" rx="3"/><rect class="m-ui" x="146" y="8" width="44" height="10" rx="3"/>
+            <rect class="m-ui" x="236" y="7" width="13" height="12" rx="3"/><rect class="m-ui" x="252" y="7" width="15" height="12" rx="3"/><rect class="m-ui" x="271" y="8" width="22" height="10" rx="3"/>
+            <circle class="m-dir" cx="112" cy="98" r="60"/>
+            <circle class="m-dir" cx="92" cy="86" r="28"/><circle fill="#3FB950" cx="85" cy="80" r="14"/><circle fill="#4B8BBE" cx="104" cy="98" r="9"/>
+            <circle class="m-dir" cx="140" cy="114" r="26"/><circle fill="#F85149" cx="140" cy="112" r="15"/>
+            <circle fill="#D2A8FF" cx="128" cy="62" r="11"/><circle fill="#E3B341" cx="80" cy="128" r="8"/>
+            <rect class="m-card" x="200" y="34" width="92" height="50" rx="6"/><rect class="m-ui" x="208" y="42" width="48" height="6" rx="2"/><rect class="m-ui" x="208" y="54" width="72" height="5" rx="2"/><rect class="m-btn" x="208" y="68" width="34" height="9" rx="3"/>
+            <rect class="m-card" x="214" y="98" width="78" height="52" rx="6"/><circle fill="#3FB950" cx="222" cy="112" r="3"/><circle fill="#F85149" cx="222" cy="124" r="3"/><circle fill="#4B8BBE" cx="222" cy="136" r="3"/>
+            <rect class="m-ui" x="228" y="110" width="40" height="5" rx="2"/><rect class="m-ui" x="228" y="122" width="34" height="5" rx="2"/><rect class="m-ui" x="228" y="134" width="44" height="5" rx="2"/>
+            <rect class="m-ui" x="10" y="158" width="110" height="5" rx="2"/>
+            <path class="m-sea" d="M1 199V184C30 176 50 170 80 178S140 186 170 174S230 168 260 178S290 180 299 176V199Z"/>
+            <g class="m-num"><circle cx="20" cy="34" r="7"/><text x="20" y="37.5">1</text></g>
+            <g class="m-num"><circle cx="262" cy="34" r="7"/><text x="262" y="37.5">2</text></g>
+            <g class="m-num"><circle cx="112" cy="98" r="7"/><text x="112" y="101.5">3</text></g>
+            <g class="m-num"><circle cx="285" cy="80" r="7"/><text x="285" y="83.5">4</text></g>
+            <g class="m-num"><circle cx="285" cy="146" r="7"/><text x="285" y="149.5">5</text></g>
+            <g class="m-num"><circle cx="130" cy="160" r="7"/><text x="130" y="163.5">6</text></g>
+            <g class="m-num"><circle cx="20" cy="185" r="7"/><text x="20" y="188.5">7</text></g>
+          </svg>
+          <ol class="hlist">
+            <li><b>上方工具列</b>：路徑列（點任一層跳回去，太長時中間摺成「…」）、依大小／依檔案數、搜尋、重新掃描、換資料夾</li>
+            <li><b>右上角</b>：「?」這份說明、「Aa」外觀與文字大小、版本號（點一下可以更新或退回舊版）</li>
+            <li><b>圓圈圖</b>：每個圓是一個資料夾或檔案；面積代表大小（或檔案數），檔案的顏色代表副檔名</li>
+            <li><b>資訊卡</b>：選取後出現：路徑、大小、修改日期，以及開啟、在檔案總管中顯示、複製路徑</li>
+            <li><b>圖例</b>：各副檔名有幾個、多大；點一下只突顯那一種；「時間」打開時間模式</li>
+            <li><b>統計</b>：這一層有幾個檔案、多大；篩選時多一行結果</li>
+            <li><b>時間軸</b>（時間模式）：各時期有幾個檔案；拖拉框選一段時間，最近改過的檔案會發光、資料夾依水溫上色</li>
+          </ol>
+        </div>
+        <p class="hsec">滑鼠點擊的差異</p>
+        <table class="htable">
+          <thead><tr><th></th><th>資料夾</th><th>檔案</th><th>灰色或藍色虛線圓<small>（略過／未展開／收合）</small></th></tr></thead>
+          <tbody>
+            <tr><th>按一下</th><td>放大進入（空資料夾是選取）</td><td>選取，顯示資訊卡</td><td>選取，顯示資訊卡</td></tr>
+            <tr><th>按兩下</th><td>和按一下一樣</td><td>用預設程式開啟</td><td>以它為根目錄重新掃描</td></tr>
+            <tr><th>右鍵</th><td colspan="3">在檔案總管中顯示並反白選取（點背景是目前的資料夾）</td></tr>
+            <tr><th>點背景</th><td colspan="3">有選取時先取消選取，再點一次回上一層</td></tr>
+            <tr><th>停在圓上</th><td colspan="3">顯示名稱、大小、修改時間、完整路徑，以及左右鍵會做什麼</td></tr>
+          </tbody>
+        </table>
+        <p class="hsec">圓圈的樣子</p>
+        <div class="hkinds">
+          <span><svg viewBox="0 0 20 20" aria-hidden="true"><circle class="k-dir" cx="10" cy="10" r="8"/></svg>資料夾</span>
+          <span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#3FB950"/></svg>檔案（顏色＝副檔名）</span>
+          <span><svg viewBox="0 0 20 20" aria-hidden="true"><circle class="k-skip" cx="10" cy="10" r="8"/></svg>略過或未展開</span>
+          <span><svg viewBox="0 0 20 20" aria-hidden="true"><circle class="k-coll" cx="10" cy="10" r="8"/></svg>項目太多，已收合</span>
+          <span><svg viewBox="0 0 20 20" aria-hidden="true"><circle class="k-merged" cx="10" cy="10" r="8"/></svg>合併的小項目</span>
+          <span><svg viewBox="0 0 20 20" aria-hidden="true"><circle class="k-denied" cx="10" cy="10" r="8"/></svg>部分內容無法讀取</span>
+        </div>
+      </section>
+      <!-- 第 2 頁：快捷鍵（分成四組） -->
+      <section class="hpage" data-page="1" role="tabpanel" aria-label="快捷鍵">
+        <p class="hnote">正在搜尋框裡打字時，方向鍵、Backspace 與 ? 留給輸入框。</p>
+        <div class="hkeys">
+          <div class="hgrp"><p>移動與選取</p>
+            <div class="hk"><span class="k"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></span>在同一層的圓圈之間移動，選到的顯示資訊卡</div>
+            <div class="hk"><span class="k"><kbd>Enter</kbd></span>進入資料夾／開啟檔案</div>
+            <div class="hk"><span class="k"><kbd>Backspace</kbd></span>回上一層，並選取剛才的資料夾</div>
+            <div class="hk"><span class="k"><kbd>Esc</kbd></span>取消選取 → 取消篩選 → 回上一層</div>
+          </div>
+          <div class="hgrp"><p>搜尋與篩選</p>
+            <div class="hk"><span class="k"><kbd>Ctrl</kbd><kbd>F</kbd></span>移到搜尋框</div>
+            <div class="hk"><span class="k"><kbd>Enter</kbd></span>（在搜尋框裡）查詢</div>
+            <div class="hk"><span class="k"><kbd>↑</kbd><kbd>↓</kbd></span>（在搜尋結果裡）選擇，Enter 定位</div>
+          </div>
+          <div class="hgrp"><p>顯示</p>
+            <div class="hk"><span class="k"><kbd>Ctrl</kbd><kbd>＝</kbd></span>放大文字</div>
+            <div class="hk"><span class="k"><kbd>Ctrl</kbd><kbd>－</kbd></span>縮小文字</div>
+            <div class="hk"><span class="k"><kbd>Ctrl</kbd><kbd>0</kbd></span>還原標準文字大小</div>
+          </div>
+          <div class="hgrp"><p>這份說明</p>
+            <div class="hk"><span class="k"><kbd>?</kbd></span>打開／關閉</div>
+            <div class="hk"><span class="k"><kbd>←</kbd><kbd>→</kbd></span>換頁</div>
+            <div class="hk"><span class="k"><kbd>Esc</kbd></span>關閉</div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="hfoot">
+      <button id="hPrev" class="ghost">‹ 上一頁</button>
+      <span class="hdots" id="hDots"><button data-page="0" aria-label="第 1 頁"></button><button data-page="1" aria-label="第 2 頁"></button></span>
+      <span class="hnum" id="hNum">1 / 2</span>
+      <button id="hNext" class="primary">下一頁 ›</button>
     </div>
   </div>
 </div>

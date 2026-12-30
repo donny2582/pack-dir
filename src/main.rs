@@ -82,6 +82,8 @@ fn main() {
 
     // 記下 exe 的位置，並刪掉上次更新或退版留下的舊版 exe
     update::init();
+    // 右鍵選單已經裝好時，把選單文字更新成新的名稱（「以深潛檢視」）
+    shell::refresh_menu_text();
 
     let initial = cli::resolve_initial(&cli.paths);
     // 埠號 0 = 由作業系統挑一個沒在用的埠；只綁 127.0.0.1，區網的其他電腦連不進來

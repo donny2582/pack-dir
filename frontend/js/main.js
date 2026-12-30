@@ -17,21 +17,23 @@
 //   info.js      按一下選取、資訊卡、開啟／在檔案總管中顯示／複製路徑
 //   display.js   「Aa」顯示設定：外觀主題（日間、夜間、跟隨系統）與文字大小
 //   dialog.js    確認框（取代瀏覽器內建的 confirm()）
+//   help.js      操作說明（右上角的「?」或按 ?）：畫面與滑鼠、快捷鍵兩頁
 import { state, TOKEN } from './state.js';
 import { $, api } from './util.js';
 import { startLifecycle, markDead } from './lifecycle.js';
 import { initSetup, fillSetup, setupErr, startScan, pollProgress, showScreen } from './setup.js';
 import { initBrowser, isBrowserOpen, closeBrowser } from './browser.js';
 import { initViz, onResize, zoomOut } from './viz.js';
-import { initInteractions } from './interact.js';
+import { initInteractions, arrowMove, enterNode, backOut } from './interact.js';
 import { initSearch, isSearchOpen, searchKey, focusSearch } from './search.js';
 import { initVersion, isVersionOpen, closeVersion } from './version.js';
-import { initInfo, selectedNode, clearSelection, primaryAction } from './info.js';
+import { initInfo, selectedNode, clearSelection } from './info.js';
 import { initDisplay, isDispMenuOpen, closeDispMenu, stepTextSize } from './display.js';
 import { initDialog, isConfirmOpen, confirmKey } from './dialog.js';
 import { isCrumbMenuOpen, closeCrumbMenu, initLegend } from './chrome.js';
 import { hasFilter, clearFilter } from './filter.js';
 import { initTimeline, isTimeMenuOpen, closeTimeMenu } from './timeline.js';
+import { initHelp, isHelpOpen, helpKey, toggleHelp } from './help.js';
 
 // 各模組綁定自己的按鈕與事件
 initDisplay();
@@ -45,6 +47,7 @@ initVersion();
 initInfo();
 initLegend();
 initTimeline();
+initHelp();
 
 // 右上角「換資料夾」：回到設定畫面，路徑全選方便直接貼上新的
 $('#btnChange').onclick = () => {
@@ -64,6 +67,8 @@ addEventListener('keydown', e => {
     const d = e.key === '=' || e.key === '+' ? 1 : e.key === '-' || e.key === '_' ? -1 : e.key === '0' ? 0 : null;
     if (d !== null) { e.preventDefault(); stepTextSize(d); return; }
   }
+  // 操作說明開著時：只處理它自己的按鍵（Esc／? 關閉、←→ 換頁）
+  if (isHelpOpen()) { helpKey(e); return; }
   // 小選單（「Aa」顯示設定、路徑列的「…」、時間軸的快速選項）開著時，Esc 只關選單
   if (e.key === 'Escape' && (isDispMenuOpen() || isCrumbMenuOpen() || isTimeMenuOpen())) {
     closeDispMenu(); closeCrumbMenu(); closeTimeMenu(); return;
@@ -71,19 +76,27 @@ addEventListener('keydown', e => {
   if (isBrowserOpen()) { if (e.key === 'Escape') closeBrowser(); return; }
   if (isVersionOpen()) { if (e.key === 'Escape') closeVersion(); return; }
   if (isSearchOpen()) { searchKey(e); return; }
+  // 正在輸入文字（或在下拉選單上）時，?／Esc／Backspace／方向鍵留給它自己用
+  const tag = document.activeElement ? document.activeElement.tagName : '';
+  const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  // ?：打開操作說明（設定畫面也可以用）
+  if (e.key === '?' && !typing) { e.preventDefault(); toggleHelp(); return; }
   if (state.screen !== 'viz') return;
   // Ctrl+F：移到搜尋框（取代瀏覽器內建的「尋找」）
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); focusSearch(); return; }
-  // 正在輸入文字時，Esc／Backspace 留給輸入框自己用
-  const tag = document.activeElement ? document.activeElement.tagName : '';
-  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (typing) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return; // 組合鍵（例如 Alt＋←）留給瀏覽器
   const sel = selectedNode();
-  // Esc：有選取時先取消選取，再按一次取消篩選（圖例的副檔名與時間軸的框選），再按一次才回上一層；Backspace 一律回上一層
+  // 方向鍵：在同一層的圓圈之間移動選取（選到的顯示資訊卡）
+  if (e.key.startsWith('Arrow')) { if (arrowMove(e.key)) e.preventDefault(); return; }
+  // Esc：有選取時先取消選取，再按一次取消篩選（圖例的副檔名與時間軸的框選），再按一次才回上一層
   if (e.key === 'Escape' && sel) { e.preventDefault(); clearSelection(); return; }
   if (e.key === 'Escape' && hasFilter()) { e.preventDefault(); clearFilter(); return; }
-  if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); zoomOut(); return; }
-  // Enter：開啟選取的項目（和按兩下一樣）；焦點在按鈕上時讓按鈕自己處理
-  if (e.key === 'Enter' && sel && tag !== 'BUTTON') { e.preventDefault(); primaryAction(sel); }
+  if (e.key === 'Escape') { e.preventDefault(); zoomOut(); return; }
+  // Backspace：一律回上一層，並選取剛才所在的資料夾（接著按方向鍵就能繼續）
+  if (e.key === 'Backspace') { e.preventDefault(); backOut(); return; }
+  // Enter：選取的是資料夾就進入，檔案就開啟（和按兩下一樣）；焦點在按鈕上時讓按鈕自己處理
+  if (e.key === 'Enter' && sel && tag !== 'BUTTON') { e.preventDefault(); enterNode(sel); }
 });
 
 /** 頁面載入後：檢查 token → 開始心跳 → 取得初始資料 → 決定顯示哪個畫面 */

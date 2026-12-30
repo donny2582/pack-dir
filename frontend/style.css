@@ -200,6 +200,8 @@ button.busy::before {
   display: flex; align-items: center; gap: 6px; padding: 0 14px 0 6px;
 }
 #dispBtn { padding: 3px 9px; font-weight: 600; background: transparent; }
+/* 「?」操作說明（help.js）：和「Aa」同一種樣子，圓一點 */
+#helpBtn { width: calc(28px * var(--fs)); padding: 3px 0; font-weight: 600; background: transparent; border-radius: 999px; }
 /* 版本號在上、作者在下的兩行文字；外觀像連結，按一下開啟版本視窗 */
 .about {
   display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25;
@@ -610,6 +612,76 @@ label.l { display: block; color: var(--muted); margin: 14px 0 6px; font-size: va
 .cdlg .ctitle { font-size: var(--f15); font-weight: 600; margin: 0 0 8px; }
 .cdlg .cmsg { color: var(--text); white-space: pre-wrap; word-break: break-word; margin: 0; }
 .cdlg .row.end { margin-top: 18px; }
+
+/* ───────── 操作說明（help.js） ─────────
+   兩頁疊在同一格裡（grid 的同一個位置），卡片高度取兩頁中較高的那一頁，換頁時不會跳動；
+   新的一頁從左或右滑進來、淡入 */
+.card.hdlg { width: min(calc(760px * var(--fs)), 95vw); max-height: 92vh; display: flex; flex-direction: column; padding: 14px 18px 12px; }
+.hdlg .hhead { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.hdlg .hhead .ttl { font-size: var(--f15); font-weight: 600; }
+.hdlg .htabs { display: inline-flex; gap: 4px; margin-right: auto; }
+.hdlg .htabs button { padding: 3px 12px; font-size: var(--f12); background: transparent; border-radius: 999px; }
+.hdlg .htabs button.on { background: var(--accent-soft); border-color: var(--accent); }
+.hdlg .hclose { padding: 2px 8px; background: transparent; border-color: transparent; color: var(--muted); }
+.hdlg .hclose:hover { color: var(--text); border-color: var(--border); }
+.hdlg .hview { display: grid; min-height: 0; overflow-x: hidden; overflow-y: auto; } /* 滑進來時不要閃出橫向捲軸 */
+.hdlg .hpage { grid-area: 1 / 1; visibility: hidden; opacity: 0; }
+.hdlg .hpage.on { visibility: visible; opacity: 1; }
+.hdlg .hpage.from-r { animation: hpgr var(--d-base) var(--ease-out); }
+.hdlg .hpage.from-l { animation: hpgl var(--d-base) var(--ease-out); }
+@keyframes hpgr { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes hpgl { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+/* 第 1 頁：畫面示意圖（編號對應右邊的說明） */
+.hdlg .hintro { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.hdlg .hmap { width: 100%; height: auto; }
+.hmap .m-frame { fill: var(--bg); stroke: var(--border); }
+.hmap .m-top { fill: var(--tb); }
+.hmap .m-ui { fill: var(--panel2); }
+.hmap .m-dir { fill: var(--c-dir-fill); stroke: var(--c-dir-stroke); }
+.hmap .m-card { fill: var(--panel); stroke: var(--border); }
+.hmap .m-btn { fill: var(--i-primary); }
+.hmap .m-sea { fill: var(--t-front); stroke: var(--t-front-line); }
+.hmap .m-num circle { fill: var(--accent); stroke: var(--bg); stroke-width: 1.5; }
+.hmap .m-num text { fill: #fff; font-size: 9px; font-weight: 700; text-anchor: middle; }
+.hdlg .hlist { margin: 0; padding-left: 1.6em; font-size: var(--f12); line-height: 1.55; color: var(--text); }
+.hdlg .hlist li { margin-bottom: 3px; }
+.hdlg .hlist li::marker { color: var(--accent); font-weight: 700; }
+.hdlg .hsec { margin: 12px 0 6px; font-size: var(--f12); font-weight: 600; color: var(--accent); }
+/* 滑鼠點擊的差異：列是動作、欄是點到什麼 */
+.hdlg .htable { width: 100%; border-collapse: collapse; font-size: var(--f12); }
+.hdlg .htable th, .hdlg .htable td { padding: 5px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.hdlg .htable thead th { color: var(--muted); font-weight: 600; }
+.hdlg .htable thead th small { font-weight: 400; color: var(--subtle); }
+.hdlg .htable tbody th { white-space: nowrap; color: var(--muted); font-weight: 600; width: 1%; }
+/* 圓圈的樣子：和圖上的樣式一致 */
+.hdlg .hkinds { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--f12); color: var(--text); }
+.hdlg .hkinds span { display: inline-flex; align-items: center; gap: 6px; }
+.hdlg .hkinds svg { width: 18px; height: 18px; flex: none; }
+.hkinds .k-dir { fill: var(--c-dir-fill); stroke: var(--c-dir-stroke); stroke-width: 1.2; }
+.hkinds .k-skip { fill: var(--c-skip-fill); stroke: var(--c-gray); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.hkinds .k-coll { fill: var(--c-coll-fill); stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.hkinds .k-merged { fill: var(--c-merged); fill-opacity: .55; stroke: var(--c-gray); stroke-width: 1.2; stroke-dasharray: 1 2; }
+.hkinds .k-denied { fill: var(--c-dir-fill); stroke: var(--danger); stroke-width: 1.2; stroke-dasharray: 3 3; }
+/* 第 2 頁：快捷鍵（兩欄，每組一個標題） */
+.hdlg .hnote { margin: 0 0 10px; font-size: var(--f12); color: var(--muted); }
+.hdlg .hkeys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; }
+.hdlg .hgrp p { margin: 0 0 6px; font-size: var(--f12); font-weight: 600; color: var(--accent); }
+.hdlg .hk { display: flex; align-items: center; gap: 10px; padding: 3px 0; font-size: var(--f12); color: var(--text); }
+.hdlg .hk .k { display: inline-flex; gap: 3px; flex: none; min-width: calc(112px * var(--fs)); }
+.hdlg kbd {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 1.8em; height: 1.8em; padding: 0 .45em;
+  font: inherit; font-size: var(--f12); color: var(--text); background: var(--panel2);
+  border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px;
+}
+/* 下方：上一頁、圓點、頁碼、下一頁 */
+.hdlg .hfoot { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.hdlg .hdots { display: inline-flex; gap: 6px; margin-left: auto; }
+.hdlg .hdots button { width: 9px; height: 9px; padding: 0; border-radius: 50%; background: var(--border); border: 0; }
+.hdlg .hdots button.on { background: var(--accent); }
+.hdlg .hnum { color: var(--muted); font-size: var(--f12); margin-right: auto; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .hdlg .hintro, .hdlg .hkeys { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* ───────── 搜尋結果 ───────── */
 .card.sres { width: min(calc(880px * var(--fs)), 94vw); height: min(640px, 90vh); display: flex; flex-direction: column; }

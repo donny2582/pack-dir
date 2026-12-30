@@ -4,7 +4,7 @@ Windows 專用、離線運作的單檔工具（約 1 MB）。以 D3.js Circle Pa
 畫面上的名稱是「深潛 DeepDive」；exe 檔名、設定檔位置（`%APPDATA%\CircleViz`）與 repo 名稱仍是原本的 `circle_viz`／`pack-dir`。
 平常完全不連網路；只有在版本視窗按下「檢查 GitHub 上的版本」或安裝某個版本時，才會連到 GitHub。
 
-作者：XiangYun · 原始碼：<https://github.com/donny2582/pack-dir> · [下載最新版](https://github.com/donny2582/pack-dir/releases/latest)
+作者：XiangYun · 原始碼：<https://github.com/donny2582/pack-dir> · [下載最新版](https://github.com/donny2582/pack-dir/releases/latest) · 授權：[PolyForm Noncommercial 1.0.0](#license)（非商業）
 
 ## <a id="toc"></a>目錄
 
@@ -16,6 +16,7 @@ Windows 專用、離線運作的單檔工具（約 1 MB）。以 D3.js Circle Pa
   - [模糊搜尋](#search)
 - [檔案總管右鍵選單](#context-menu)
 - [版本號](#version)
+- [授權](#license)
 - [程式架構與資料結構](#arch)
   - [1. 整體運作流程](#flow)
   - [2. 後端模組（src/）](#backend)：
@@ -136,12 +137,15 @@ frontend/
   js/info.js       按一下選取、資訊卡（開啟／在檔案總管中顯示／複製路徑）
   js/display.js    「Aa」顯示設定：外觀主題、文字大小
   js/dialog.js     確認框（取代瀏覽器的 confirm()）
+  js/help.js       操作說明（右上角的「?」或按 ?）：畫面與滑鼠、快捷鍵兩頁
 assets/
   d3.v7.min.js     D3.js（下載）
   icon-source.webp 圖示原圖
   app.ico          由 tools\make_icon.ps1 產生
 build.rs           編譯前把圖示（assets\app.ico）與版本資訊嵌進 exe
 CHANGELOG.md       各版本的變更紀錄
+LICENSE            授權條款：PolyForm Noncommercial License 1.0.0（見〈授權〉）
+THIRD_PARTY_LICENSES.md  exe 裡包含的第三方元件（D3.js、Rust 套件）與它們的授權
 tools/
   make_icon.ps1    把圖片轉成多尺寸 .ico
   update.ps1       從 GitHub Releases 選版本更新或退版（update.cmd 是雙擊用的捷徑）
@@ -179,6 +183,8 @@ cargo build --release
 | 滑鼠停在圓上 | 停留約 0.15 秒後淡入提示框：名稱、大小、完整路徑；圓圈稍微變亮。游標：資料夾是「放大鏡＋」（會進入）、檔案是手形（會選取）、背景是「放大鏡－」（回上一層） |
 | 左鍵按一下資料夾 | 放大進入（點擊處會擴散一圈圈漣漪；按下去時圓圈微縮、放開彈回） |
 | 左鍵按一下檔案 | 選取它（藍色粗框），右上方顯示資訊卡：路徑、大小、修改日期，以及「開啟／在檔案總管中顯示／複製路徑」。夜間是「深海」版面（深藍底、左邊一條檔案顏色的線、背景往上冒的氣泡），日間是「淺海」版面（名稱寫在上方的水面、路徑放在框裡、三個大按鈕）；按「開啟」時會冒出一串氣泡 |
+| 方向鍵 ←→↑↓ | 在同一層（目前資料夾的直接子項）的圓圈之間移動選取，選到的顯示資訊卡：往那個方向找最近的一顆，還沒選取時先選最大的；有篩選時只在符合的圓之間移動 |
+| Enter | 選取的是資料夾就進入（和按一下一樣），檔案就開啟（和按兩下一樣） |
 | 左鍵按兩下檔案（或選取後按 Enter） | 用 Windows 預設程式開啟（`.exe` `.bat` `.py` `.js` 等可能直接執行的類型會先跳出確認框，預設焦點在「取消」）；等待程式打開時圓圈外框一明一暗 |
 | 左鍵按兩下灰色圓（略過／未展開／收合） | 以它為根目錄重新掃描（按一下只會選取） |
 | 右鍵點任何圓 | 開啟檔案總管並反白選取 |
@@ -188,8 +194,10 @@ cargo build --release
 | 時間軸上方那一列 | 快速選項（一週內、一個月內、半年內、超過一年沒動、超過三年沒動、全部時間）；尺度「近期放大」（最近的日子拉寬）／「等比例」；發光的天數（3／7／14／30 天）；⌄ 收成一條細線（發光與水溫保留）。尺度與天數會記在設定檔 |
 | 資料夾水溫 | 有框選時：資料夾裡落在範圍內的檔案佔一半以上最暖、兩成以上次之、有一些是微溫、沒有是冷；沒有框選時：裡面最新的檔案在 7 天內最暖、14 天內次之、30 天內微溫、更久是冷 |
 | Esc | 有選取時先取消選取，再按一次取消篩選（圖例的副檔名與時間軸的框選），再按一次才回上一層 |
-| 點背景、Backspace | 回上一層（有選取時，點背景先取消選取） |
+| 點背景 | 回上一層（有選取時，點背景先取消選取） |
+| Backspace | 回上一層，並選取剛才所在的資料夾（接著按方向鍵就能從它繼續移動） |
 | 路徑列的「…」 | 路徑太長時中間的層級會摺疊起來，按「…」列出被摺疊的層級，點一下跳到那一層 |
+| 右上角的「?」（或按 ?） | 操作說明，兩頁：第 1 頁「畫面與滑鼠」是畫面示意圖（編號對應各區域的說明）、滑鼠點擊的差異（資料夾、檔案、虛線圓分別會怎樣）、圓圈的樣子；第 2 頁「快捷鍵」。用上方的分頁、下方的上一頁／下一頁或圓點、鍵盤 ←→ 換頁；Esc、再按一次 ?、✕ 或點外面關閉，再打開時停在上次看的那一頁。在搜尋框裡打 ? 不會打開 |
 | 右上角的「Aa」 | 顯示設定：上半部是外觀（夜間、日間、系統；「系統」跟隨 Windows 的深淺色設定，切換時立刻跟著變），下半部是文字大小（按 A−／A＋ 一次一段，或直接點中間的 5 個圓點：小 90%、標準 100%、大 115%、特大 130%、超大 150%，圖上的標籤也跟著放大），附預覽與「還原預設」；選擇會記在設定檔 |
 | Ctrl＋＝／Ctrl＋－／Ctrl＋0 | 放大一段／縮小一段／還原標準文字大小（取代瀏覽器的縮放：瀏覽器的縮放每次啟動都會重設） |
 | 上方搜尋框輸入後按 Enter 或「查詢」（Ctrl+F 移到搜尋框） | 在目前放大的資料夾中模糊搜尋，跳出結果視窗確認是哪一個（見[模糊搜尋](#search)） |
@@ -234,6 +242,8 @@ cargo build --release
 .\circle_viz.exe --uninstall    # 移除
 ```
 
+選單上的文字是「以深潛檢視」。舊版裝的選單（「以圓圈架構圖檢視」）不用重裝：選單指向的 exe 啟動時，會自己把文字更新成新的名稱（`shell::refresh_menu_text()`，只改自己的那幾筆）。
+
 方法二：先用記事本把 `install_context_menu.reg` 裡的範例路徑 `C:\\Tools\\circle_viz\\circle_viz.exe` 改成 exe 實際的位置，再雙擊它；移除時雙擊 `uninstall_context_menu.reg`。
 
 Windows 11 的新式右鍵選單不會顯示這類項目，請在「顯示其他選項」（或 Shift+右鍵）裡找。
@@ -276,6 +286,25 @@ gh release create v0.2.0 target\release\circle_viz.exe --title "v0.2.0" --notes 
 
 [↑ 回到目錄](#toc)
 
+## <a id="license"></a>授權
+
+本專案以 [PolyForm Noncommercial License 1.0.0](LICENSE) 授權，**禁止商業用途**。下面是白話摘要，實際權利義務以英文的 [LICENSE](LICENSE) 條文為準：
+
+| | 說明 |
+|---|---|
+| 可以 | 個人使用、學習、研究、測試、興趣專案；學校、慈善團體、公共研究機構、政府機關使用（不論經費來源）；修改程式、散布原版或修改後的版本 |
+| 散布時要附上 | 授權條文（或它的網址 <https://polyformproject.org/licenses/noncommercial/1.0.0>），以及下面那一行 `Required Notice:` |
+| 不可以 | 商業用途，例如公司拿來營利、包進要販售的產品或服務 |
+| 商業授權 | 需要商業使用，請在 GitHub 開 issue 聯絡：<https://github.com/donny2582/pack-dir/issues> |
+| 保證 | 程式照現狀提供，沒有任何保證；作者不負擔使用造成的損害 |
+| 適用範圍 | 所有版本，包括加入授權檔之前發佈的 v0.1.0、v0.2.0 |
+
+Required Notice: Copyright (c) 2026 XiangYun (https://github.com/donny2582/pack-dir)
+
+exe 裡也包含別人寫的元件：D3.js（ISC）與數個 Rust 套件（MIT／Apache-2.0 等）。它們各有自己的寬鬆授權，不受上面的非商業條款限制；著作權聲明與條文見 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。更新相依套件或 D3.js 時，請一併更新這份清單。
+
+[↑ 回到目錄](#toc)
+
 ---
 
 ## <a id="arch"></a>程式架構與資料結構
@@ -302,6 +331,7 @@ circle_viz.exe [路徑]
  ├─ --help / --version       →  顯示用法或版本號後結束
  ├─ --install / --uninstall  →  shell::install_menu() / uninstall_menu()，顯示結果後結束
  ├─ update::init()               記下 exe 位置，刪掉上次更新留下的舊版 exe
+ ├─ shell::refresh_menu_text()   右鍵選單已裝好、而且指向這個 exe 時，把選單文字更新成新的名稱
  ├─ Server::http("127.0.0.1:0")  綁定隨機埠
  ├─ App::new()                   產生隨機 token，建立程式狀態
  ├─ 有給路徑 → App::start_scan()  在背景執行緒開始掃描（不等瀏覽器）
@@ -598,11 +628,12 @@ Query
 
 | 項目 | 說明 |
 |---|---|
-| `MENU_TEXT` | 選單文字「以圓圈架構圖檢視」 |
+| `MENU_TEXT` | 選單文字「以深潛檢視」 |
 | `MENU_KEYS` | `HKCU\Software\Classes\` 底下的 `Directory\shell\CircleViz`（`%1`）、`Directory\Background\shell\CircleViz`（`%V`）、`Drive\shell\CircleViz`（`%1`） |
 | `reveal_in_explorer(path)` | 用 `explorer /select,"路徑"` 開啟並反白（用 `raw_arg` 自己組引號）；磁碟機根目錄直接開啟 |
 | `install_menu()` | 在三個機碼寫入選單文字、`Icon`（exe 路徑）與 `command`（`"exe" "%1"`） |
 | `uninstall_menu()` | 刪除三個機碼 |
+| `refresh_menu_text()` | 啟動時呼叫：三個機碼的 `command` 指向目前這個 exe 時，把選單文字改成 `MENU_TEXT`（改名後不必重新安裝）；沒裝或指向別的 exe 時不動 |
 | `shortcuts()` | 資料夾瀏覽器的捷徑：桌面、文件、下載（Known Folder API，支援 OneDrive 重新導向）與使用者資料夾 |
 
 #### <a id="be-win"></a>2.12 `win.rs`：Win32 API
@@ -617,6 +648,7 @@ Query
 | `known_folder(id)` | `SHGetKnownFolderPath` + `CoTaskMemFree` | 取得桌面、文件、下載的實際位置 |
 | `logical_drives()` | `GetLogicalDrives` | 所有磁碟機，例如 `["C:\", "D:\"]` |
 | `reg_set(sub, name, value)` | `RegCreateKeyExW` + `RegSetValueExW` | 在 `HKEY_CURRENT_USER` 寫入字串值 |
+| `reg_get(sub, name)` | `RegGetValueW`（`RRF_RT_REG_SZ`） | 讀取 `HKEY_CURRENT_USER` 底下的字串值；不存在時是 `None` |
 | `reg_delete_tree(sub)` | `RegDeleteTreeW` + `RegDeleteKeyW` | 刪除機碼（不存在視為成功） |
 
 #### <a id="be-util"></a>2.13 `util.rs`：共用小工具
@@ -639,7 +671,7 @@ Query
   - 結構：根目錄 → 類型 → ID → 語言 → 資料項目；資料位址用 ADDR32NB 重定位。`build_coff()` 接受任意的資源清單（`Res`）。
   - 版本資訊（`version_info()`）是 `VS_VERSIONINFO` 結構：
     - 數字版本 `VS_FIXEDFILEINFO`（major.minor.patch.0）
-    - 文字表格 `040404B0`（中文-台灣、UTF-16）：FileDescription、FileVersion、ProductName、ProductVersion 等
+    - 文字表格 `040404B0`（中文-台灣、UTF-16）：FileDescription、FileVersion、ProductName、ProductVersion 等；FileDescription（工作管理員顯示的名稱）與 ProductName 都是「深潛 DeepDive」
     - 版本號與說明取自 cargo 提供的 `CARGO_PKG_VERSION*`、`CARGO_PKG_DESCRIPTION`
   - 只在 Windows + GNU 目標時執行；讀不到 ico 時只顯示警告，exe 用預設圖示，版本資訊照樣嵌入。
 
@@ -834,7 +866,7 @@ Query
 | 模組 | 函式 | 功能 |
 |---|---|---|
 | `main.js` | `boot()` | 取得 `/api/init`，決定顯示設定畫面或進度畫面 |
-| | 鍵盤事件 | 依序交給確認框 → Ctrl＋＝／－／0（文字大小）→ 小選單 → 資料夾瀏覽器 → 版本視窗 → 搜尋結果視窗 → Ctrl+F → Esc（取消選取 → 取消篩選 → 回上一層）／Backspace 回上一層 |
+| | 鍵盤事件 | 依序交給確認框 → Ctrl＋＝／－／0（文字大小）→ 操作說明（開著時只處理 Esc／?／←→）→ 小選單 → 資料夾瀏覽器 → 版本視窗 → 搜尋結果視窗 → ?（打開操作說明）→ Ctrl+F → 方向鍵（`arrowMove`）→ Esc（取消選取 → 取消篩選 → 回上一層）→ Backspace（`backOut`）→ Enter（`enterNode`）；焦點在輸入框或下拉選單、或按著 Ctrl／Alt 時不處理 |
 | `util.js` | `$` `nf` `fmtSize` `esc` `tail` | DOM 選取、數字格式、大小換算、HTML 跳脫、只保留結尾 |
 | | `api(name, body)` | 呼叫 `/api/name`；body 為 `undefined` 時用 GET，失敗時丟出帶後端訊息的 Error |
 | | `toast(msg, kind)` `hideToast()` | 畫面下方的提示：`'ok'` 成功、`'err'`（或 `true`）錯誤、其他是一般訊息；停留時間依長度 |
@@ -864,6 +896,8 @@ Query
 | | `updateHover()` `showTip()` `setHover()` | 白框、藍框、游標與提示框（停留 150 ms 才顯示） |
 | | mousedown／mouseup | 按壓回饋：左鍵會作用的圓微縮、放開彈回 |
 | | `clickNode(n)` | 左鍵按一下：有內容的資料夾放大進入，其他（檔案、空資料夾、合併、略過、收合）選取並顯示資訊卡 |
+| | `arrowMove(key)` | 方向鍵：在焦點的直接子項（畫面上看得到的）之間移動選取；分數＝往那個方向前進的距離＋兩倍的偏離距離，偏離超過約 65° 的不算；有篩選時只看符合的 |
+| | `enterNode(n)` `backOut()` | Enter：資料夾放大進入、其他用 `primaryAction`；Backspace：回上一層並選取剛才的資料夾 |
 | | click／dblclick 事件 | 按兩下呼叫 `primaryAction()`；縮放動畫期間的點擊不理會；點背景時有選取就先取消選取 |
 | `info.js` | `select(n)` `clearSelection()` `selectedNode()` | 選取（藍色粗框）與取消選取、顯示或關閉資訊卡 |
 | | `showCard(n)` `loadInfo(n)` | 填入資訊卡（深海、淺海兩種版面要用的欄位都填）；向 `/api/info` 查詢完整路徑與修改日期 |
@@ -874,6 +908,8 @@ Query
 | | `applyTheme(animate)` | 海浪轉場：`<html data-sweep="ltr\|rtl">` 加上 `document.startViewTransition()`，`style.css` 用邊緣是浪的遮罩把新畫面掃過去 |
 | | `setTextSize(key, save)` `stepTextSize(d)` | 設定 CSS 變數 `--fs`（文字倍率）並發出 `textsizechange` 讓圖表重排標籤；快速鍵用 `stepTextSize` |
 | | `initDisplay()` `measureCorner()` | 「Aa」按鈕與選單；量右上角區塊的寬度，讓工具列右邊留出空間 |
+| `help.js` | `openHelp()` `closeHelp()` `toggleHelp()` | 操作說明的開關（停在上次看的那一頁；關閉時焦點還給「?」） |
+| | `show(p, dir)` `helpKey(e)` | 換頁（兩頁疊在同一格裡，高度不跳；新的一頁從左或右滑進來）；開著時的鍵盤：Esc／? 關閉、←→ 換頁 |
 | `dialog.js` | `askConfirm(opts)` | 確認框，回傳 `Promise<boolean>`；可設定標題、內容、按鈕文字、紅色按鈕、預設焦點在「取消」 |
 | | `isConfirmOpen()` `confirmKey(e)` | 給 `main.js` 的鍵盤處理：Esc 取消 |
 | `chrome.js` | `updateChrome()` | 上方路徑列、左下統計 |
@@ -902,7 +938,7 @@ Query
   - `#viz` 另外還有左下統計 `#stats` 與右下圖例 `#legend`。
   - `#tdock`（`#viz` 下面）：時間模式的海底剖面時間軸，打開時圖表會縮短讓出位置（`#viz` 用 `ResizeObserver` 偵測大小改變並重畫）。
 - `#setup`、`#scanning`：蓋在圖表上的全螢幕畫面。
-- `#browser`、`#searchDlg`、`#verDlg`、`#confirmDlg`：對話框（`.modal`，加上 `.show` 時淡入）。
+- `#browser`、`#searchDlg`、`#verDlg`、`#confirmDlg`、`#helpDlg`：對話框（`.modal`，加上 `.show` 時淡入）。
 - `#corner`：固定在畫面右上角的「Aa」按鈕 `#dispBtn` 與版本號／作者 `#about`（按一下開啟版本視窗）；圖表畫面時落在工具列右端（工具列右邊用 `--corner-w` 留出空間），設定與掃描畫面時也看得到。
 - `#info`：`#viz` 右上方的資訊卡（選取時才顯示）。同一份 HTML 有兩種版面：夜間（深海）用 `.isea` 裡的海底浪 `.ibed` 與氣泡 `.ibub.bn`；日間（淺海）把 `.ihead` 變成水面，用 `.isurf` 與氣泡 `.ibub.bd`；切換只靠 `:root[data-theme="light"] #info …` 的 CSS。
 - `#dispMenu`、`#crumbMenu`：「Aa」顯示設定選單（主題按鈕 `#dTheme`、文字大小 `#dDown` `#dDots` `#dUp`）與路徑列「…」的選單（`.menu`）。
