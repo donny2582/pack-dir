@@ -1,8 +1,9 @@
-// 「Aa」顯示設定：外觀主題（日間、夜間、跟隨系統）與文字大小（5 段）。
+// 「Aa」顯示設定：外觀主題（夜間、日間、跟隨系統）與文字大小（5 段）。
 // 選擇存在後端的設定檔（/api/display）：每次啟動網址的埠號都不同，瀏覽器的 localStorage 和縮放都留不住。
 // 配色在 style.css 開頭的變數（<html data-theme>），文字大小是 CSS 變數 --fs 的倍率。
+// 使用者切換主題時，新主題的畫面像海浪一樣掃過去（View Transitions；換成夜間由左往右、換成日間由右往左）。
 import { state } from './state.js';
-import { $, api, toast } from './util.js';
+import { $, api, toast, reduceMotion } from './util.js';
 
 /** Windows 的「應用程式模式」是不是淺色 */
 const lightQuery = matchMedia('(prefers-color-scheme: light)');
@@ -13,14 +14,52 @@ const SIZE_ORDER = ['s', 'm', 'l', 'xl', 'xxl'];
 
 let theme = 'system'; // 使用者選的主題
 let size = 'm';       // 使用者選的文字大小
+let sweepId = 0;      // 最近一次海浪轉場的編號（連續切換時，只讓最後一次清掉標記）
 
-/** 套用主題（跟隨系統時看 Windows 的設定），並更新選單上的選取狀態 */
-function applyTheme() {
-  const actual = theme === 'system' ? (lightQuery.matches ? 'light' : 'dark') : theme;
-  document.documentElement.dataset.theme = actual;
-  document.querySelectorAll('#dTheme button').forEach(b => b.classList.toggle('on', b.dataset.theme === theme));
+/** 目前實際顯示的主題（跟隨系統時看 Windows 的設定） */
+const actualTheme = () => theme === 'system' ? (lightQuery.matches ? 'light' : 'dark') : theme;
+
+/**
+ * 套用主題。animate 為 true 且主題真的改變時播放海浪轉場：
+ * 瀏覽器先拍下舊畫面，換好主題後，style.css 用「邊緣是浪」的遮罩把新畫面掃過去。
+ */
+function applyTheme(animate) {
+  const root = document.documentElement;
+  const actual = actualTheme();
+  const set = () => { root.dataset.theme = actual; };
+  if (animate && root.dataset.theme && root.dataset.theme !== actual && document.startViewTransition && !reduceMotion()) {
+    const my = ++sweepId;
+    root.dataset.sweep = actual === 'dark' ? 'ltr' : 'rtl';
+    const t = document.startViewTransition(set);
+    t.finished.finally(() => { if (my === sweepId) delete root.dataset.sweep; });
+  } else {
+    set();
+  }
+  updateUi();
+}
+
+/** 更新選單上的選取狀態、文字大小的名稱與圓點、按鈕的提示文字 */
+function updateUi() {
+  document.querySelectorAll('#dTheme button').forEach(b => {
+    const on = b.dataset.theme === theme;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
+  });
+  const i = SIZE_ORDER.indexOf(size);
+  const [name, scale] = SIZES[size];
+  const label = $('#dSizeName');
+  if (label) label.textContent = `${name} ${Math.round(scale * 100)}%`;
+  document.querySelectorAll('#dDots button').forEach((b, k) => {
+    b.classList.toggle('fill', k <= i);
+    b.setAttribute('aria-pressed', k === i);
+  });
+  $('#dDown')?.classList.toggle('end', i === 0);
+  $('#dUp')?.classList.toggle('end', i === SIZE_ORDER.length - 1);
   const btn = $('#dispBtn');
-  if (btn) btn.title = `顯示設定：${THEME_NAME[theme]}${theme === 'system' ? `（目前是${THEME_NAME[actual]}）` : ''}、文字${SIZES[size][0]}`;
+  if (btn) {
+    const actual = actualTheme();
+    btn.title = `顯示設定：${THEME_NAME[theme]}${theme === 'system' ? `（目前是${THEME_NAME[actual]}）` : ''}、文字${name}`;
+  }
 }
 
 /** 套用文字大小：設定 --fs，重新量右上角的寬度，並通知圖表重畫標籤（viz.js 監聽 textsizechange） */
@@ -28,16 +67,15 @@ function applySize() {
   const scale = SIZES[size][1];
   document.documentElement.style.setProperty('--fs', String(scale));
   state.fontScale = scale;
-  document.querySelectorAll('#dSize button').forEach(b => b.classList.toggle('on', b.dataset.size === size));
-  applyTheme(); // 按鈕的提示文字裡有文字大小
+  updateUi();
   measureCorner();
   dispatchEvent(new Event('textsizechange'));
 }
 
-/** 切換主題；save 為 true 時存到設定檔（使用者自己選的才存，載入時套用設定則不必） */
+/** 切換主題；save 為 true 時是使用者自己選的：播放海浪轉場並存到設定檔（載入時套用設定則不必） */
 export function setTheme(m, save) {
   theme = THEME_NAME[m] ? m : 'system';
-  applyTheme();
+  applyTheme(save);
   if (save) api('display', { theme }).catch(e => toast(e.message, true));
 }
 
@@ -50,12 +88,12 @@ export function setTextSize(key, save) {
   if (save && changed) api('display', { textSize: size }).catch(e => toast(e.message, true));
 }
 
-/** 快速鍵用：+1 放大一段、-1 縮小一段、0 還原標準；並短暫顯示目前的大小 */
-export function stepTextSize(delta) {
+/** A−／A＋ 按鈕與快速鍵用：+1 放大一段、-1 縮小一段、0 還原標準；toastIt 時短暫顯示目前的大小 */
+export function stepTextSize(delta, toastIt = true) {
   const i = SIZE_ORDER.indexOf(size);
   const next = delta === 0 ? 'm' : SIZE_ORDER[Math.max(0, Math.min(SIZE_ORDER.length - 1, i + delta))];
   setTextSize(next, true);
-  toast(`文字大小：${SIZES[next][0]}（${Math.round(SIZES[next][1] * 100)}%）`);
+  if (toastIt) toast(`文字大小：${SIZES[next][0]}（${Math.round(SIZES[next][1] * 100)}%）`);
 }
 
 /** 選單是否開著（main.js 的 Esc 處理用） */
@@ -77,21 +115,27 @@ export function measureCorner() {
   if (c) document.documentElement.style.setProperty('--corner-w', c.offsetWidth + 'px');
 }
 
-/** 綁定「Aa」按鈕與選單；Windows 切換深淺色時，「跟隨系統」會立刻跟著變 */
+/** 綁定「Aa」按鈕與選單；Windows 切換深淺色時，「跟隨系統」會立刻跟著變（也有海浪轉場） */
 export function initDisplay() {
   $('#dispBtn').onclick = e => { e.stopPropagation(); isDispMenuOpen() ? closeDispMenu() : openMenu(); };
   document.querySelectorAll('#dTheme button').forEach(b => { b.onclick = () => setTheme(b.dataset.theme, true); });
-  document.querySelectorAll('#dSize button').forEach(b => { b.onclick = () => setTextSize(b.dataset.size, true); });
+  // 文字大小：A−／A＋ 一次一段；中間的 5 個圓點可以直接點選
+  $('#dDown').onclick = () => stepTextSize(-1, false);
+  $('#dUp').onclick = () => stepTextSize(1, false);
+  $('#dDots').innerHTML = SIZE_ORDER.map(k =>
+    `<button data-size="${k}" title="${SIZES[k][0]} ${Math.round(SIZES[k][1] * 100)}%" aria-label="文字${SIZES[k][0]}"></button>`).join('');
+  document.querySelectorAll('#dDots button').forEach(b => { b.onclick = () => setTextSize(b.dataset.size, true); });
   $('#dReset').onclick = () => { setTheme('system', true); setTextSize('m', true); };
   // 點選單以外的地方就關閉
   addEventListener('mousedown', e => {
     if (isDispMenuOpen() && !e.target.closest('#dispMenu, #dispBtn')) closeDispMenu();
   });
-  lightQuery.addEventListener('change', () => { if (theme === 'system') applyTheme(); });
-  addEventListener('resize', measureCorner);
-  applyTheme();
+  lightQuery.addEventListener('change', () => { if (theme === 'system') applyTheme(true); });
+  // 視窗大小改變：重新量右上角，開著的選單也跟著移到「Aa」按鈕下方，不會被切掉
+  addEventListener('resize', () => { measureCorner(); if (isDispMenuOpen()) openMenu(); });
+  applyTheme(false);
   applySize();
 }
 
 // 載入時先依 Windows 的設定套用主題，避免設定檔讀進來之前閃一下不對的顏色
-applyTheme();
+applyTheme(false);

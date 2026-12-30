@@ -1,24 +1,31 @@
 /* ───────── 主題（配色變數） ─────────
    夜間是預設值；<html data-theme="light"> 時換成日間配色（由 display.js 依使用者的選擇或 Windows 的設定切換）。
-   畫面上所有顏色都從這裡取，要調整配色只改這兩組變數即可。 */
+   畫面上所有顏色都從這裡取，要調整配色只改這兩組變數即可。
+   海洋風格：夜間偏深藍（深海），日間偏淺藍（淺海）；上方工具列有海浪，資訊卡兩種主題的版面不同。 */
 :root, :root[data-theme="dark"] {
   color-scheme: dark;                         /* 捲軸、勾選框等瀏覽器內建元件也用深色 */
-  --bg: #0d1117; --panel: #161b22; --panel2: #1c2128; --border: #30363d; --border-hover: #6e7681;
-  --text: #e6edf3; --muted: #8b949e; --subtle: #768390; --path: #adbac7;
+  --bg: #0b1520; --panel: #0f1d2c; --panel2: #152739; --border: #233a52; --border-hover: #4b6b8d;
+  --text: #e3ecf6; --muted: #8ca2b9; --subtle: #7790a8; --path: #b0c4d8;
   --accent: #58a6ff; --accent-soft: rgba(88, 166, 255, .15);
   --sel-bg: rgba(88, 166, 255, .14); --sel-ring: rgba(88, 166, 255, .5);
   --danger: #f85149; --danger-text: #ffa198; --danger-bg: #3d1d20;
   --warn: #d29922; --ok: #3fb950; --ok-soft: rgba(63, 185, 80, .08);
-  --seg-on: #30363d; --sep: #484f58;
-  --overlay: rgba(1, 4, 9, .72); --float-bg: rgba(22, 27, 34, .97); --legend-bg: rgba(22, 27, 34, .9); --shadow: rgba(0, 0, 0, .45);
+  --seg-on: #233a52; --sep: #3f5873;
+  --overlay: rgba(2, 8, 16, .72); --float-bg: rgba(15, 29, 44, .97); --legend-bg: rgba(15, 29, 44, .9); --shadow: rgba(0, 0, 0, .45);
+  /* 上方工具列：深藍底，下緣兩層海浪（後面一層較亮，前面一層和畫面底色相同，形成波浪狀的邊） */
+  --tb: #0b2545; --tb-wave: #13406e;
+  /* 資訊卡（夜間：深海＋往上冒的氣泡＋海底的浪） */
+  --i-bg: #081c30; --i-border: #17406a; --i-text: #dce9f7; --i-muted: #7f9bb8; --i-path: #b9d2ea; --i-bed: #0f3152;
+  --i-bub: rgba(143, 195, 240, .65); --i-bub-fill: rgba(90, 169, 240, .12); --i-btn-border: #2a5580;
+  --i-primary: #1f6fc0; --i-primary-border: #3a8ad8;
   /* 圓圈 */
-  --c-dir-fill: rgba(139, 148, 158, .07); --c-dir-stroke: rgba(139, 148, 158, .38);
-  --c-focus-fill: rgba(139, 148, 158, .035); --c-focus-stroke: rgba(139, 148, 158, .22);
-  --c-file-stroke: rgba(1, 4, 9, .55); --c-gray: #6e7681;
-  --c-skip-fill: rgba(110, 118, 129, .16); --c-limit-fill: rgba(110, 118, 129, .10);
-  --c-coll-fill: rgba(88, 166, 255, .10); --c-merged: #484f58; --c-hover: #ffffff;
+  --c-dir-fill: rgba(125, 155, 190, .07); --c-dir-stroke: rgba(125, 155, 190, .38);
+  --c-focus-fill: rgba(125, 155, 190, .035); --c-focus-stroke: rgba(125, 155, 190, .22);
+  --c-file-stroke: rgba(2, 8, 16, .55); --c-gray: #6f88a2;
+  --c-skip-fill: rgba(111, 136, 162, .16); --c-limit-fill: rgba(111, 136, 162, .10);
+  --c-coll-fill: rgba(88, 166, 255, .10); --c-merged: #3f5873; --c-hover: #ffffff;
   /* 圓圈上的文字：深色描邊讓文字壓在各種顏色上都清楚 */
-  --lb-text: #e6edf3; --lb-dir: #c9d1d9; --lb-sub: #8b949e; --lb-empty: #6e7681; --lb-halo: #0d1117;
+  --lb-text: #e3ecf6; --lb-dir: #c8d6e5; --lb-sub: #8ca2b9; --lb-empty: #6f88a2; --lb-halo: #0b1520;
   /* 搜尋定位的標示、搜尋結果的符合文字 */
   --mark: #ffd33d; --mark-bg: rgba(255, 211, 61, .22); --mark-text: #ffd33d;
   /* 漣漪與載入畫面的水流 */
@@ -28,20 +35,26 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #ffffff; --panel: #f6f8fa; --panel2: #eaeef2; --border: #d0d7de; --border-hover: #8c959f;
-  --text: #1f2328; --muted: #59636e; --subtle: #6e7781; --path: #424a53;
+  --bg: #fbfdff; --panel: #f1f7fd; --panel2: #e2edf8; --border: #cad9ea; --border-hover: #8aa3bf;
+  --text: #13263b; --muted: #536b84; --subtle: #6a8099; --path: #3a5068;
   --accent: #0969da; --accent-soft: rgba(9, 105, 218, .15);
   --sel-bg: rgba(9, 105, 218, .08); --sel-ring: rgba(9, 105, 218, .45);
   --danger: #cf222e; --danger-text: #cf222e; --danger-bg: #ffebe9;
   --warn: #9a6700; --ok: #1a7f37; --ok-soft: rgba(26, 127, 55, .07);
-  --seg-on: #d0d7de; --sep: #8c959f;
-  --overlay: rgba(31, 35, 40, .35); --float-bg: rgba(255, 255, 255, .98); --legend-bg: rgba(246, 248, 250, .94); --shadow: rgba(31, 35, 40, .15);
-  --c-dir-fill: rgba(110, 119, 129, .06); --c-dir-stroke: rgba(87, 96, 106, .35);
-  --c-focus-fill: rgba(110, 119, 129, .03); --c-focus-stroke: rgba(87, 96, 106, .25);
-  --c-file-stroke: rgba(255, 255, 255, .75); --c-gray: #8c959f;
-  --c-skip-fill: rgba(140, 149, 159, .18); --c-limit-fill: rgba(140, 149, 159, .10);
-  --c-coll-fill: rgba(9, 105, 218, .08); --c-merged: #afb8c1; --c-hover: #1f2328;
-  --lb-text: #1f2328; --lb-dir: #24292f; --lb-sub: #57606a; --lb-empty: #8c959f; --lb-halo: #ffffff;
+  --seg-on: #cad9ea; --sep: #8aa3bf;
+  --overlay: rgba(19, 38, 59, .35); --float-bg: rgba(255, 255, 255, .98); --legend-bg: rgba(241, 247, 253, .94); --shadow: rgba(19, 38, 59, .15);
+  --tb: #d4e8fc; --tb-wave: #b3d6f6;
+  /* 資訊卡（日間：淺海，上方是陽光照到的水面，名稱寫在水面上） */
+  --i-bg: #f7fbff; --i-border: #c3dcf2; --i-text: #0e2f55; --i-muted: #4f6f90; --i-path: #24496f;
+  --i-band: #cfe6fb; --i-box: #eaf4fd; --i-box-border: #d3e6f7;
+  --i-bub: rgba(31, 111, 192, .45); --i-bub-fill: rgba(255, 255, 255, .75); --i-btn-border: #c3dcf2;
+  --i-primary: #1f6fc0; --i-primary-border: #1f6fc0;
+  --c-dir-fill: rgba(83, 110, 140, .06); --c-dir-stroke: rgba(70, 95, 125, .35);
+  --c-focus-fill: rgba(83, 110, 140, .03); --c-focus-stroke: rgba(70, 95, 125, .25);
+  --c-file-stroke: rgba(255, 255, 255, .75); --c-gray: #8aa3bf;
+  --c-skip-fill: rgba(138, 163, 191, .18); --c-limit-fill: rgba(138, 163, 191, .10);
+  --c-coll-fill: rgba(9, 105, 218, .08); --c-merged: #b4c5d8; --c-hover: #13263b;
+  --lb-text: #13263b; --lb-dir: #1b324a; --lb-sub: #536b84; --lb-empty: #8aa3bf; --lb-halo: #fbfdff;
   --mark: #bf8700; --mark-bg: rgba(212, 167, 44, .25); --mark-text: #7d4e00;
   --water: #0969da; --water-soft: #54aeff; --water-deep: #0550ae; --water-track: rgba(9, 105, 218, .12);
   --b-ok: #1a7f37; --b-py: #8250df; --b-fz: #bc4c00;
@@ -57,6 +70,8 @@
   --d-fast: .12s;                      /* 滑鼠移過、小選單 */
   --d-base: .18s;                      /* 視窗、資訊卡 */
   --ease-out: cubic-bezier(.2, .7, .3, 1);
+  /* 一格海浪的形狀（當遮罩用，橫向重複；顏色由各元素的 background 決定） */
+  --wave-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12' preserveAspectRatio='none'%3E%3Cpath d='M0 6Q30 0 60 6T120 6V12H0Z'/%3E%3C/svg%3E");
 }
 
 /* ───────── 基本樣式 ───────── */
@@ -85,6 +100,8 @@ input {
 input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 input[type=checkbox] { accent-color: var(--accent); vertical-align: -2px; }
 .mono { font-family: "Cascadia Mono", Consolas, "Microsoft JhengHei UI", monospace; } /* 路徑用等寬字 */
+/* 線條圖示（index.html 裡的內嵌 SVG；顏色跟著文字） */
+svg.ic { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* 小轉圈：按鈕或訊息裡的「處理中」 */
 .mini {
@@ -104,9 +121,27 @@ button.busy::before {
   /* 視窗太窄、一行放不下時換到第二行，而不是跑到右上角的區塊底下 */
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 48px;
   /* 右邊留給固定在右上角的 #corner（寬度由 display.js 量好後填入 --corner-w） */
-  padding: 8px calc(var(--corner-w, 190px) + 6px) 8px 14px;
-  background: var(--panel); border-bottom: 1px solid var(--border);
+  padding: 8px calc(var(--corner-w, 190px) + 6px) 15px 14px;
+  position: relative; overflow: hidden; background: var(--tb);
 }
+/* 工具列下緣的海浪：後面一層較亮、往右漂，前面一層和畫面底色相同、往左漂，
+   兩層疊起來就是一條會動的波浪邊。只移動 transform，不會拖慢畫面；關閉動畫效果時停住 */
+#topbar::before, #topbar::after {
+  content: ""; position: absolute; left: 0; bottom: 0; pointer-events: none;
+  -webkit-mask: var(--wave-tile) repeat-x; mask: var(--wave-tile) repeat-x;
+}
+#topbar::before {
+  width: calc(100% + 160px); height: 14px; background: var(--tb-wave);
+  -webkit-mask-size: 160px 14px; mask-size: 160px 14px; animation: drift160 13s linear infinite reverse;
+}
+#topbar::after {
+  width: calc(100% + 120px); height: 9px; background: var(--bg);
+  -webkit-mask-size: 120px 9px; mask-size: 120px 9px; animation: drift120 9s linear infinite;
+}
+@keyframes drift160 { to { transform: translateX(-160px); } }
+@keyframes drift120 { to { transform: translateX(-120px); } }
+@keyframes drift140 { to { transform: translateX(-140px); } }
+#topbar > * { position: relative; z-index: 1; } /* 按鈕與文字在海浪上面 */
 .brand { font-weight: 600; white-space: nowrap; }
 .brand b { color: var(--accent); }
 /* 路徑列：放不下時，chrome.js 會把中間的層級摺疊成「…」，永遠看得到根目錄與目前的資料夾 */
@@ -158,16 +193,31 @@ button.busy::before {
 .about .av { color: var(--text); font-size: var(--f12); font-weight: 600; }
 .about .aa { color: var(--muted); font-size: var(--f12); }
 .about:hover .av, .about:hover .aa { text-decoration: underline; }
-/* 「Aa」選單：上半部主題、下半部文字大小 */
-#dispMenu { width: calc(300px * min(var(--fs), 1.3)); padding: 10px 12px; }
-#dispMenu .dlab { color: var(--muted); font-size: var(--f12); margin: 4px 0 6px; }
-#dispMenu .dlab + .seg, #dispMenu .seg { display: flex; width: 100%; }
-#dispMenu .seg button { flex: 1; padding: 5px 0; white-space: nowrap; } /* 「標準」「特大」不可斷成兩行 */
-#dispMenu .seg + .dlab { margin-top: 12px; }
-#dispMenu .dprev { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
+/* 「Aa」選單：上半部是主題（三個圓角按鈕），下半部是文字大小（A−／A＋ 按鈕，中間是目前大小與 5 個圓點） */
+#dispMenu { width: calc(290px * min(var(--fs), 1.3)); padding: 12px 14px; border-radius: 12px; }
+#dispMenu .dlab { color: var(--muted); font-size: var(--f12); margin: 0 0 6px; }
+#dispMenu .dlab ~ .dlab { margin-top: 14px; }
+#dispMenu .pills { display: flex; gap: 6px; }
+#dispMenu .pills button {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 5px 0; border-radius: 999px; background: transparent; font-size: var(--f12);
+}
+#dispMenu .pills button.on { background: var(--accent-soft); border-color: var(--accent); }
+#dispMenu .dsize { display: flex; align-items: center; gap: 8px; }
+#dispMenu .dsize > button { flex: none; width: calc(46px * var(--fs)); padding: 4px 0; border-radius: 999px; background: transparent; font-weight: 600; }
+#dDown { font-size: var(--f12); }
+#dUp { font-size: var(--f16); }
+#dispMenu .dsize > button.end { opacity: .4; }      /* 已經最小／最大 */
+#dispMenu .dnow { flex: 1; text-align: center; }
+#dispMenu .dnow b { display: block; font-size: var(--f14); }
+#dDots { display: flex; justify-content: center; gap: 2px; margin-top: 2px; }
+#dDots button { width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: none; display: inline-flex; align-items: center; justify-content: center; }
+#dDots button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: background-color var(--d-fast); }
+#dDots button.fill::before { background: var(--accent); }   /* 目前大小以下的圓點填滿 */
+#dispMenu .dprev { margin-top: 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
 #dispMenu .dprev b { display: block; font-size: var(--f14); }
 #dispMenu .dprev span { color: var(--muted); font-size: var(--f12); }
-#dispMenu .dfoot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; color: var(--subtle); font-size: var(--f12); }
+#dispMenu .dfoot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; color: var(--subtle); font-size: var(--f12); }
 #dispMenu .dfoot button { background: none; border: 0; color: var(--accent); padding: 0; }
 
 /* ───────── 圓圈圖 ───────── */
@@ -224,31 +274,102 @@ circle.opening { animation: opening .7s ease-in-out infinite alternate; }
 @keyframes rwout { from { transform: scale(.04); opacity: .8; } to { transform: scale(1); opacity: 0; } }
 @keyframes rdrop { from { transform: scale(1); opacity: 1; } to { transform: scale(.2); opacity: 0; } }
 
-/* ───────── 資訊卡（按一下選取檔案時顯示在圖的右上方，從右邊滑進來） ───────── */
+/* ───────── 資訊卡（按一下選取檔案時顯示在圖的右上方，從右邊滑進來） ─────────
+   夜間是「深海」：深藍底、左邊一條檔案顏色的線、背景有往上冒的氣泡，底部是海底的浪。
+   日間是「淺海」：上方是陽光照到的水面（名稱寫在上面，下緣有漂動的浪），路徑放在框裡，三個大按鈕。
+   兩種版面共用 index.html 裡同一份 #info，只靠 CSS 切換；氣泡由 info.js 產生，按「開啟」時還會冒出一串。 */
 #info {
   position: absolute; top: 12px; right: 12px; z-index: 5; width: calc(320px * var(--fs)); max-width: calc(100% - 24px);
   max-height: calc(100% - 24px); overflow: auto;
-  background: var(--float-bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
-  box-shadow: 0 8px 24px var(--shadow);
-  visibility: hidden; opacity: 0; transform: translateX(14px);
-  transition: opacity var(--d-base) var(--ease-out), transform var(--d-base) var(--ease-out), visibility 0s linear var(--d-base);
+  background: var(--i-bg); color: var(--i-text); border: 1px solid var(--i-border); border-radius: 12px;
+  padding: 12px 14px 22px 18px; box-shadow: 0 8px 24px var(--shadow);
+  visibility: hidden; opacity: 0; transform: translateX(24px);
+  transition: opacity var(--d-base) var(--ease-out), transform .26s var(--ease-out), visibility 0s linear var(--d-base);
 }
-#info.show { visibility: visible; opacity: 1; transform: none; transition: opacity var(--d-base) var(--ease-out), transform var(--d-base) var(--ease-out); }
+#info.show { visibility: visible; opacity: 1; transform: none; transition: opacity var(--d-base) var(--ease-out), transform .26s var(--ease-out); }
 #info.swap { animation: swap var(--d-base) ease-out; }   /* 改選另一個項目時，內容淡入替換 */
 @keyframes swap { from { opacity: .35; } to { opacity: 1; } }
+#info > * { position: relative; }   /* 內容疊在背景裝飾上面 */
+/* 夜間：左邊那條線是檔案的顏色（info.js 設定 --i-color） */
+#info::before {
+  content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; z-index: 1;
+  background: var(--i-color, var(--c-gray)); border-radius: 0 2px 2px 0;
+}
+/* 背景裝飾：海底的浪、氣泡（不接收滑鼠） */
+#info .isea { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
+#info .ibed {
+  position: absolute; left: 0; bottom: 0; width: calc(100% + 140px); height: 16px; background: var(--i-bed);
+  -webkit-mask: var(--wave-tile) repeat-x; mask: var(--wave-tile) repeat-x;
+  -webkit-mask-size: 140px 16px; mask-size: 140px 16px; animation: drift140 12s linear infinite;
+}
+#info .ibub { position: absolute; inset: 0; overflow: hidden; pointer-events: none; --h: 300px; }
+#info .ibub i {
+  position: absolute; bottom: -14px; border-radius: 50%; opacity: 0;
+  border: 1px solid var(--i-bub); background: var(--i-bub-fill);
+  animation: bubrise var(--d) ease-in var(--dl) infinite;
+}
+@keyframes bubrise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  12% { opacity: .9; }
+  50% { transform: translate(var(--x), calc(var(--h) * -.5)); }
+  100% { transform: translate(0, calc(var(--h) * -1)); opacity: 0; }
+}
+/* 按「開啟」時從按鈕冒出的一串氣泡 */
+#info .burst {
+  position: absolute; z-index: 2; border-radius: 50%; pointer-events: none;
+  border: 1px solid var(--i-bub); background: var(--i-bub-fill); animation: burst .9s ease-out forwards;
+}
+@keyframes burst { to { transform: translate(var(--bx), var(--by)) scale(.4); opacity: 0; } }
 #info .ihead { display: flex; align-items: center; gap: 8px; }
-#info .idot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-#info .iname { flex: 1; min-width: 0; font-weight: 600; font-size: var(--f14); word-break: break-all; }
-#info .iclose { background: none; border: 0; color: var(--muted); padding: 0 4px; font-size: var(--f14); }
-#info .iclose:hover { color: var(--text); }
-#info .imeta { color: var(--muted); font-size: var(--f12); margin: 2px 0 8px 20px; }
-#info dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: var(--f12); }
-#info dt { color: var(--muted); }
+#info .ihead > :not(.ibub):not(.isurf) { position: relative; }
+#info .idot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+#info .iext, #info .isub, #info .isurf, #info .bd, #info .ikind, #info .iact .sh, #info .iact svg.ic { display: none; }
+#info .ititle { flex: 1; min-width: 0; }
+#info .iname { font-weight: 600; font-size: var(--f14); word-break: break-all; }
+#info .iclose { background: none; border: 0; color: var(--i-muted); padding: 0 4px; font-size: var(--f14); align-self: flex-start; }
+#info .iclose:hover { color: var(--i-text); }
+#info .imeta { color: var(--i-muted); font-size: var(--f12); margin: 2px 0 10px 18px; }
+#info dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; font-size: var(--f12); }
+#info dt { color: var(--i-muted); }
 #info dd { margin: 0; word-break: break-all; }
-#info dd.mono { color: var(--path); user-select: text; }
-#info .iact { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-#info .iact button { padding: 4px 10px; font-size: var(--f12); }
-#info .ihint { color: var(--subtle); font-size: var(--f12); margin-top: 8px; }
+#info dd.mono { color: var(--i-path); user-select: text; }
+#info .iact { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+#info .iact button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 10px; font-size: var(--f12);
+  background: transparent; border-color: var(--i-btn-border); color: var(--i-text);
+}
+#info .iact button:hover { border-color: var(--i-primary-border); }
+#info .iact button.primary { background: var(--i-primary); border-color: var(--i-primary-border); color: #fff; }
+#info .iact button.primary:hover { filter: brightness(1.1); }
+#info .ihint { color: var(--i-muted); font-size: var(--f12); margin-top: 10px; }
+
+/* 日間版面 */
+:root[data-theme="light"] #info { padding: 0 14px 14px; }
+:root[data-theme="light"] #info::before, :root[data-theme="light"] #info .ibed, :root[data-theme="light"] #info .bn { display: none; }
+:root[data-theme="light"] #info .ihead { margin: 0 -14px 10px; padding: 12px 14px 22px; background: var(--i-band); overflow: hidden; }
+:root[data-theme="light"] #info .bd { display: block; --h: 90px; }
+:root[data-theme="light"] #info .isurf {
+  display: block; position: absolute; left: 0; bottom: -1px; width: calc(100% + 120px); height: 12px; background: var(--i-bg);
+  -webkit-mask: var(--wave-tile) repeat-x; mask: var(--wave-tile) repeat-x;
+  -webkit-mask-size: 120px 12px; mask-size: 120px 12px; animation: drift120 9s linear infinite;
+}
+:root[data-theme="light"] #info .idot {
+  width: auto; min-width: calc(30px * var(--fs)); height: calc(30px * var(--fs)); padding: 0 7px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+:root[data-theme="light"] #info .iext { display: inline; font-size: var(--f12); font-weight: 600; color: rgba(0, 0, 0, .7); }
+:root[data-theme="light"] #info .isub { display: block; color: var(--i-muted); font-size: var(--f12); }
+:root[data-theme="light"] #info .imeta, :root[data-theme="light"] #info dt,
+:root[data-theme="light"] #info .dtime, :root[data-theme="light"] #info .ddepth { display: none; }
+:root[data-theme="light"] #info dl { display: block; }
+:root[data-theme="light"] #info dd.mono { background: var(--i-box); border: 1px solid var(--i-box-border); border-radius: 8px; padding: 7px 9px; }
+:root[data-theme="light"] #info .iact { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 12px; }
+:root[data-theme="light"] #info .iact button { flex-direction: column; gap: 3px; padding: 8px 4px; white-space: normal; line-height: 1.3; background: #fff; }
+:root[data-theme="light"] #info .iact button.primary { background: var(--i-primary); }
+:root[data-theme="light"] #info .iact svg.ic { display: block; width: 1.4em; height: 1.4em; }
+:root[data-theme="light"] #info .iact .lg { display: none; }
+:root[data-theme="light"] #info .iact .sh, :root[data-theme="light"] #info .ikind { display: inline; }
+:root[data-theme="light"] #info .ikind:not(:empty) + .ihtxt:not(:empty)::before { content: " · "; }
 
 /* ───────── 統計、圖例、提示框、訊息 ───────── */
 #stats { position: absolute; left: 14px; bottom: 10px; color: var(--muted); font-size: var(--f12); pointer-events: none; max-width: 58%; }
@@ -420,6 +541,27 @@ label.l { display: block; color: var(--muted); margin: 14px 0 6px; font-size: va
 .vmsg.ok { color: var(--ok); }
 
 /* ───────── Windows 關閉「動畫效果」時：動畫與漸變縮到幾乎沒有 ───────── */
+/* ───────── 切換主題的海浪轉場 ─────────
+   display.js 用瀏覽器的 View Transitions：先拍下舊畫面，再把新主題的畫面用「邊緣是浪」的遮罩掃過去。
+   換成夜間時浪由左往右、換成日間時由右往左；瀏覽器不支援或關閉動畫效果時直接切換。 */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+:root[data-sweep]::view-transition-new(root) {
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: 210% 100%; mask-size: 210% 100%;
+  animation: .9s cubic-bezier(.65, 0, .35, 1) both;
+}
+:root[data-sweep="ltr"]::view-transition-new(root) {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H100Q106 3.125 100 6.25T100 12.5T100 18.75T100 25T100 31.25T100 37.5T100 43.75T100 50T100 56.25T100 62.5T100 68.75T100 75T100 81.25T100 87.5T100 93.75T100 100H0Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H100Q106 3.125 100 6.25T100 12.5T100 18.75T100 25T100 31.25T100 37.5T100 43.75T100 50T100 56.25T100 62.5T100 68.75T100 75T100 81.25T100 87.5T100 93.75T100 100H0Z'/%3E%3C/svg%3E");
+  animation-name: sweep-ltr;
+}
+:root[data-sweep="rtl"]::view-transition-new(root) {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 100' preserveAspectRatio='none'%3E%3Cpath d='M200 0H100Q94 3.125 100 6.25T100 12.5T100 18.75T100 25T100 31.25T100 37.5T100 43.75T100 50T100 56.25T100 62.5T100 68.75T100 75T100 81.25T100 87.5T100 93.75T100 100H200Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 100' preserveAspectRatio='none'%3E%3Cpath d='M200 0H100Q94 3.125 100 6.25T100 12.5T100 18.75T100 25T100 31.25T100 37.5T100 43.75T100 50T100 56.25T100 62.5T100 68.75T100 75T100 81.25T100 87.5T100 93.75T100 100H200Z'/%3E%3C/svg%3E");
+  animation-name: sweep-rtl;
+}
+@keyframes sweep-ltr { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+@keyframes sweep-rtl { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: 100% 0; mask-position: 100% 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important; animation-iteration-count: 1 !important;

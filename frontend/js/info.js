@@ -1,13 +1,15 @@
 // 選取與資訊卡：按一下檔案只會選取它，並在圖的右上方顯示路徑、大小、修改日期與動作按鈕；
 // 按兩下（或資訊卡的主要按鈕、Enter）才會開啟。這樣不會一不小心就打開檔案。
+// 資訊卡夜間是「深海」、日間是「淺海」兩種版面（style.css 切換），兩種都要填的欄位這裡都會填。
 import { state, KIND } from './state.js';
-import { $, api, nf, fmtSize, toast, displayName, pathOf } from './util.js';
+import { $, api, nf, fmtSize, toast, displayName, pathOf, reduceMotion } from './util.js';
 import { colorFor, extOf, RISKY } from './colors.js';
 import { startScan } from './setup.js';
 import { askConfirm } from './dialog.js';
 
 let infoReq = 0;   // 資訊卡的請求序號：快速連點不同項目時，只採用最後一次的結果
 let cardPath = ''; // 資訊卡上顯示的完整路徑（「複製路徑」用）
+let cardSize = ''; // 資訊卡上的大小文字（日間版面把它和修改日期寫在名稱下面）
 
 /** 目前選取的節點（沒有時是 null） */
 export function selectedNode() {
@@ -45,33 +47,42 @@ export function primaryAction(n) {
   return rescanHere(n);                                       // 略過／未展開／收合：以它為根目錄重新掃描
 }
 
-/** 依節點種類決定資訊卡的說明文字與按鈕 */
+/**
+ * 依節點種類決定資訊卡的文字與按鈕：
+ * kind 種類、size 大小、badge 日間標籤上的字、primary 主要按鈕、reveal 是否顯示「在檔案總管中顯示」、hint 提示
+ */
 function describe(n) {
   const d = n.data, k = d.k;
-  let meta, primary, reveal = true, hint = '';
+  let kind, size = '', badge = '資料夾', primary, reveal = true, hint = '';
   if (k === KIND.FILE) {
     const ext = extOf(d.n);
-    meta = (ext ? '.' + ext + ' 檔案' : '檔案') + ' · ' + fmtSize(d.s);
+    kind = ext ? '.' + ext + ' 檔案' : '檔案';
+    size = fmtSize(d.s);
+    badge = ext ? ext.slice(0, 5) : '檔案';
     primary = '開啟';
     hint = '按兩下圓圈也可以開啟';
   } else if (k === KIND.DIR) {
-    meta = '空資料夾';
+    kind = '空資料夾';
     primary = '在檔案總管中開啟';
     reveal = false;
   } else if (k === KIND.MERGED) {
-    meta = `合併了 ${nf.format(d.m || 0)} 個較小的項目（含 ${nf.format(d.f || 0)} 個檔案）· 共 ${fmtSize(d.s)}`;
+    kind = `合併了 ${nf.format(d.m || 0)} 個較小的項目（含 ${nf.format(d.f || 0)} 個檔案）`;
+    size = '共 ' + fmtSize(d.s);
+    badge = '合併';
     primary = '開啟所在的資料夾';
     reveal = false;
     hint = '這些項目太小，沒有在圖上個別顯示';
   } else {
-    meta = k === KIND.SKIPPED ? '資料夾 · 在略過清單中，沒有掃描'
+    kind = k === KIND.SKIPPED ? '資料夾 · 在略過清單中，沒有掃描'
       : k === KIND.LIMIT ? '資料夾 · 已達掃描深度上限，沒有展開'
-      : `資料夾（項目過多，已收合）· ${nf.format(d.f || 0)} 個檔案 · ${fmtSize(d.s)}`;
+      : `資料夾（項目過多，已收合）· ${nf.format(d.f || 0)} 個檔案`;
+    if (k === KIND.COLLAPSED) size = fmtSize(d.s);
     primary = '以這裡重新掃描';
     hint = '按兩下圓圈也可以重新掃描';
   }
-  if (d.x) meta += ' · 部分內容無法讀取';
-  return { meta, primary, reveal, hint };
+  if (d.x) kind += ' · 部分內容無法讀取';
+  const meta = [kind, size].filter(Boolean).join(' · ');
+  return { kind, size, meta, badge, primary, reveal, hint };
 }
 
 /** 填入資訊卡並顯示；修改日期另外向後端查詢 */
@@ -84,16 +95,29 @@ function showCard(n, changed) {
     void card.offsetWidth;
     card.classList.add('swap');
   }
-  $('#iDot').style.background = n.data.k === KIND.FILE ? colorFor(extOf(n.data.n)) : 'var(--c-gray)';
+  const color = n.data.k === KIND.FILE ? colorFor(extOf(n.data.n)) : 'var(--c-gray)';
+  $('#iDot').style.background = color;
+  card.style.setProperty('--i-color', color);  // 夜間版面左邊那條線
+  $('#iExt').textContent = info.badge;          // 日間版面的圓角標籤
   $('#iName').textContent = displayName(n);
   $('#iMeta').textContent = info.meta;
+  cardSize = info.size;
+  $('#iSub').textContent = info.size;           // 修改日期查到後再補上
+  const depth = `第 ${n.depth} 層`;
+  $('#iDepth').textContent = depth;
+  $('#iKind').textContent = info.kind + ' · ' + depth;
   cardPath = pathOf(n);
   $('#iPath').textContent = cardPath;
-  $('#iOpen').textContent = info.primary;
+  $('#iOpenL').textContent = info.primary;
   $('#iReveal').style.display = info.reveal ? '' : 'none';
   $('#iHint').textContent = info.hint;
-  $('#info').classList.add('show');
+  card.classList.add('show');
   loadInfo(n);
+}
+
+/** 日間版面名稱下面那行：大小 · 修改日期 */
+function setSub(mtime) {
+  $('#iSub').textContent = [cardSize, mtime].filter(t => t && t !== '—').join(' · ');
 }
 
 /** 毫秒時間 → 本地時間（例如 2026/12/30 16:21） */
@@ -110,7 +134,9 @@ async function loadInfo(n) {
     if (my !== infoReq) return;
     cardPath = r.path;
     $('#iPath').textContent = r.path;
-    $('#iMtime').textContent = !r.exists ? '已經不存在' : (r.merged || !r.mtime) ? '—' : fmtTime(r.mtime);
+    const t = !r.exists ? '已經不存在' : (r.merged || !r.mtime) ? '—' : fmtTime(r.mtime);
+    $('#iMtime').textContent = t;
+    setSub(t);
   } catch (e) {
     if (my === infoReq) $('#iMtime').textContent = '無法讀取（' + e.message + '）';
   }
@@ -188,10 +214,49 @@ async function copyPath() {
   toast('已複製路徑：' + cardPath, 'ok');
 }
 
-/** 綁定資訊卡的按鈕 */
+/**
+ * 產生往上冒的氣泡：每顆的位置、大小、速度、左右晃動都不同，之後只靠 CSS 動畫重複播放。
+ * count 顆數、maxR 最大半徑（px）
+ */
+function makeBubbles(box, count, maxR) {
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  let html = '';
+  for (let i = 0; i < count; i++) {
+    const r = rnd(1.5, maxR).toFixed(1);
+    html += `<i style="left:${rnd(4, 94).toFixed(0)}%;width:${r * 2}px;height:${r * 2}px;` +
+      `--d:${rnd(4, 9).toFixed(1)}s;--dl:${(-rnd(0, 9)).toFixed(1)}s;--x:${rnd(-8, 8).toFixed(0)}px"></i>`;
+  }
+  box.innerHTML = html;
+}
+
+/** 按「開啟」時，從按鈕上緣冒出一串氣泡（Windows 關閉動畫效果時不播放） */
+function burst(btn) {
+  if (reduceMotion()) return;
+  const card = $('#info');
+  const cr = card.getBoundingClientRect(), br = btn.getBoundingClientRect();
+  const x = br.left - cr.left + card.scrollLeft + br.width / 2, y = br.top - cr.top + card.scrollTop;
+  for (let i = 0; i < 12; i++) {
+    const r = 2 + Math.random() * 4;
+    const b = document.createElement('i');
+    b.className = 'burst';
+    b.style.cssText = `left:${x - r}px;top:${y - r}px;width:${r * 2}px;height:${r * 2}px;` +
+      `--bx:${(Math.random() * 60 - 30).toFixed(0)}px;--by:${(-40 - Math.random() * 70).toFixed(0)}px`;
+    card.appendChild(b);
+    setTimeout(() => b.remove(), 950);
+  }
+}
+
+/** 綁定資訊卡的按鈕，產生兩種版面的氣泡 */
 export function initInfo() {
+  makeBubbles($('#info .bn'), 14, 4); // 夜間：整張卡片的背景
+  makeBubbles($('#info .bd'), 6, 3);  // 日間：上方的水面
   $('#iClose').onclick = clearSelection;
-  $('#iOpen').onclick = () => { const n = selectedNode(); if (n) primaryAction(n); };
+  $('#iOpen').onclick = () => {
+    const n = selectedNode();
+    if (!n) return;
+    if (n.data.k === KIND.FILE) burst($('#iOpen'));
+    primaryAction(n);
+  };
   $('#iReveal').onclick = () => { const n = selectedNode(); if (n) revealNode(n); };
   $('#iCopy').onclick = copyPath;
 }
