@@ -40,15 +40,35 @@ export async function api(name, body) {
 }
 
 let toastTimer = 0; // 自動隱藏的計時器；新的訊息會重新計時
-/** 畫面下方的短暫提示 */
-export function toast(msg, isErr) {
+const TOAST_ICON = { ok: '✓', err: '✕', info: 'ℹ' };
+
+/**
+ * 畫面下方的提示訊息（從下方滑上來）。
+ * kind：'ok' 成功（✓ 綠）、'err' 或 true 錯誤（✕ 紅）、其他是一般訊息（ℹ）。
+ * 越長的訊息停留越久（最多 9 秒），也可以按 ✕ 關閉。
+ */
+export function toast(msg, kind) {
+  const k = kind === true || kind === 'err' ? 'err' : kind === 'ok' ? 'ok' : 'info';
   const t = $('#toast');
-  t.textContent = msg;
-  t.className = isErr ? 'err' : '';
-  t.style.display = 'block';
+  t.querySelector('.ticon').textContent = TOAST_ICON[k];
+  t.querySelector('.tmsg').textContent = msg;
+  t.className = k + ' show';
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.style.display = 'none'; }, isErr ? 5000 : 2600);
+  const ms = Math.min(9000, (k === 'err' ? 5000 : 2600) + String(msg).length * 45);
+  toastTimer = setTimeout(hideToast, ms);
 }
+
+/** 關閉提示訊息 */
+export function hideToast() {
+  clearTimeout(toastTimer);
+  $('#toast').classList.remove('show');
+}
+
+// 提示訊息的 ✕ 按鈕（模組在頁面最後才載入，這時元素已經存在）
+document.querySelector('#toast .tclose')?.addEventListener('click', hideToast);
+
+/** 使用者是否在 Windows 關閉了「動畫效果」（漣漪等裝飾動畫就不播放） */
+export const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** 節點的顯示名稱（合併節點顯示「其他 N 個較小的項目」） */
 export function displayName(d) {

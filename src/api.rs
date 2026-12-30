@@ -4,7 +4,7 @@ use crate::app::App;
 use crate::cli::{normalize_input, to_dir};
 use crate::config::MAX_DEPTH;
 use crate::scan::ScanParams;
-use crate::settings::{clean_excludes, THEMES};
+use crate::settings::{clean_excludes, TEXT_SIZES, THEMES};
 use crate::{shell, update, win};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -55,7 +55,7 @@ pub fn dispatch(app: &Arc<App>, path: &str, is_post: bool, tab: &str, body: &str
         "/api/open" => node_action(app, body, false),
         "/api/reveal" => node_action(app, body, true),
         "/api/info" => node_info(app, body),
-        "/api/theme" => set_theme(app, body),
+        "/api/display" => set_display(app, body),
         // 版本視窗（只有使用者按下按鈕時才會呼叫，才會連到 GitHub）
         "/api/releases" => match update::list() {
             Ok(v) => (200, v),
@@ -191,22 +191,34 @@ fn search(app: &Arc<App>, body: &str) -> (u16, Value) {
     }
 }
 
-// ───────── 外觀主題 ─────────
+// ───────── 顯示設定（主題、文字大小） ─────────
 
-/// POST /api/theme 的內容
+/// POST /api/display 的內容；只給要改的那一項
 #[derive(Deserialize)]
-struct ThemeReq {
+struct DisplayReq {
     /// "light"、"dark" 或 "system"
-    theme: String,
+    theme: Option<String>,
+    /// "s"、"m"、"l"、"xl" 或 "xxl"
+    #[serde(rename = "textSize")]
+    text_size: Option<String>,
 }
 
-/// 記住使用者選的主題（存在設定檔；每次啟動網址的埠號不同，瀏覽器自己記不住）。
-fn set_theme(app: &Arc<App>, body: &str) -> (u16, Value) {
-    let Ok(r) = serde_json::from_str::<ThemeReq>(body) else { return bad_request() };
-    if !THEMES.contains(&r.theme.as_str()) {
+/// 記住「Aa」選單裡的選擇。存在設定檔：每次啟動網址的埠號不同，瀏覽器自己記不住（瀏覽器的縮放也一樣）。
+fn set_display(app: &Arc<App>, body: &str) -> (u16, Value) {
+    let Ok(r) = serde_json::from_str::<DisplayReq>(body) else { return bad_request() };
+    if r.theme.as_deref().is_some_and(|t| !THEMES.contains(&t))
+        || r.text_size.as_deref().is_some_and(|t| !TEXT_SIZES.contains(&t))
+    {
         return bad_request();
     }
-    app.update_settings(|s| s.theme = r.theme);
+    app.update_settings(|s| {
+        if let Some(t) = r.theme {
+            s.theme = t;
+        }
+        if let Some(t) = r.text_size {
+            s.text_size = t;
+        }
+    });
     ok()
 }
 

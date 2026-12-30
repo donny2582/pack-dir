@@ -1,6 +1,6 @@
 // 圓圈圖：版面計算（d3.pack）、繪製、縮放動畫、文字標籤。
 import { state, KIND, LAYOUT, MIN_R, MAX_VISIBLE, EXTRA_DEPTH } from './state.js';
-import { $, nf, fmtSize, displayName } from './util.js';
+import { $, nf, fmtSize, displayName, reduceMotion } from './util.js';
 import { colorFor, extOf } from './colors.js';
 import { updateChrome, renderCrumbs } from './chrome.js';
 import { setHover, hideTip, updateHover } from './interact.js';
@@ -12,6 +12,8 @@ export const svg = d3.select('#svg');
 const gC = svg.append('g').attr('class', 'circles');
 /** 文字標籤與搜尋標示的群組（畫在圓圈上面；動畫期間清空，結束後重畫） */
 const gL = svg.append('g').attr('class', 'labels');
+/** 點擊的漣漪（最上層、不隨縮放移動，用螢幕座標畫） */
+const gR = svg.append('g').attr('class', 'ripples');
 /** 量文字寬度用的畫布（判斷名稱放不放得下、要不要截斷） */
 const measureCtx = document.createElement('canvas').getContext('2d');
 /** 標籤字型，要與 style.css 的字型一致，量出來的寬度才準 */
@@ -219,7 +221,8 @@ export function zoomTo(target) {
   const interp = d3.interpolateZoom(state.view, v1);
   state.animating = true;
   svg.transition()
-    .duration(Math.max(350, Math.min(900, interp.duration * 0.55))) // 距離越遠動畫越久，限制在 0.35～0.9 秒
+    // 距離越遠動畫越久，限制在 0.35～0.9 秒；Windows 關閉動畫效果時直接跳過去
+    .duration(reduceMotion() ? 1 : Math.max(350, Math.min(900, interp.duration * 0.55)))
     .ease(d3.easeCubicInOut)
     .tween('zoom', () => t => { state.view = interp(t); applyTransform(vb, state.view); })
     .on('end', () => {
@@ -268,6 +271,8 @@ function drawLabels() {
   if (!state.root) return;
   const { view, focus, visible, W, H, S } = state;
   const k = S / view[2], cx = W / 2, cy = H / 2;
+  // 文字大小的倍率（「Aa」選單）：字變大時，圓也要更大才放得下名稱，所以門檻一起放大
+  const sc = state.fontScale || 1;
   if (!focus.children) {
     gL.append('text').attr('class', 'empty').attr('x', cx).attr('y', cy).attr('text-anchor', 'middle')
       .text(focus.data.k === KIND.DIR ? '（這個資料夾是空的）' : '');
@@ -277,8 +282,8 @@ function drawLabels() {
   for (const d of visible) {
     if (d === focus) continue;
     const r = d.r * k;
-    if (d.children && r >= 26) cand.push({ d, r, arc: true });
-    else if (!d.children && r >= 20) cand.push({ d, r, arc: false });
+    if (d.children && r >= 28 * sc) cand.push({ d, r, arc: true });
+    else if (!d.children && r >= 22 * sc) cand.push({ d, r, arc: false });
   }
   cand.sort((a, b) => b.r - a.r); // 大的優先；最多 260 個，避免文字太多拖慢畫面
   let uid = 0;                    // 弧形路徑的流水號（textPath 用 id 參照路徑）
@@ -288,7 +293,7 @@ function drawLabels() {
     const x = (d.x - view[0]) * k + cx, y = (d.y - view[1]) * k + cy;
     const name = displayName(d);
     if (c.arc) {
-      const fs = d.depth === focus.depth + 1 ? 12 : 11;
+      const fs = (d.depth === focus.depth + 1 ? 13 : 12) * sc; // 最小 12px（標準大小時）
       // 只有一個子資料夾時內外圈幾乎重疊：和外層標籤的距離不夠就不畫，避免文字疊在一起
       const p = d.parent;
       if (p && arcLabeled.has(p.data.i) && (p.r - d.r) * k < fs + 3) continue;
@@ -303,12 +308,12 @@ function drawLabels() {
         .append('textPath').attr('href', '#' + id).attr('startOffset', '50%').attr('text-anchor', 'middle').text(label);
       arcLabeled.add(d.data.i);
     } else {
-      const fs = c.r > 60 ? 12 : 11;
+      const fs = (c.r > 60 * sc ? 13 : 12) * sc;
       const label = fitText(name, c.r * 1.7, `${fs}px ${FONT}`); // 寬度不超過直徑的 85%
       if (!label) continue;
       const t = gL.append('text').attr('x', x).attr('y', y).attr('text-anchor', 'middle').style('font-size', fs + 'px');
       // 夠大的圓寫兩行（名稱＋大小），小的只寫名稱
-      if (c.r > 38) {
+      if (c.r > 40 * sc) {
         t.append('tspan').attr('x', x).attr('dy', '-0.2em').text(label);
         t.append('tspan').attr('x', x).attr('dy', '1.3em').attr('class', 'sub').text(subText(d));
       } else {
@@ -330,18 +335,35 @@ function drawMarker() {
   const g = gL.append('g').attr('class', 'marker');
   g.append('circle').attr('class', 'pulse').attr('cx', x).attr('cy', y).attr('r', rr);
   g.append('circle').attr('class', 'ring').attr('cx', x).attr('cy', y).attr('r', rr);
-  if (r < 20) {
-    const above = y - rr - 10 > 14;
+  const sc = state.fontScale || 1;
+  if (r < 22 * sc) {
+    const above = y - rr - 10 * sc > 14 * sc;
     g.append('text').attr('class', 'marklabel').attr('text-anchor', 'middle')
       .attr('x', Math.max(80, Math.min(W - 80, x)))
-      .attr('y', above ? y - rr - 8 : y + rr + 16)
-      .text(fitText(displayName(mark), 300, `600 12px ${FONT}`));
+      .attr('y', above ? y - rr - 8 : y + rr + 16 * sc)
+      .text(fitText(displayName(mark), 300 * sc, `600 ${12 * sc}px ${FONT}`));
   }
+}
+
+/**
+ * 點擊的漣漪：在螢幕座標 (px, py) 先出現一顆小水滴，再擴散三圈同心圓，邊擴散邊變淡（約 0.9 秒）。
+ * Windows 關閉動畫效果時不播放。
+ */
+export function ripple(px, py) {
+  if (reduceMotion()) return;
+  const g = gR.append('g');
+  g.append('circle').attr('class', 'rd').attr('cx', px).attr('cy', py).attr('r', 4);
+  [60, 48, 36].forEach((r, i) => {
+    g.append('circle').attr('class', 'rw').attr('cx', px).attr('cy', py).attr('r', r)
+      .style('animation-delay', (i * 0.14) + 's');
+  });
+  setTimeout(() => g.remove(), 1300);
 }
 
 /** 綁定視窗大小改變（停止拖拉 80 ms 後才重畫）與模式切換按鈕 */
 export function initViz() {
   let resizeTimer = 0;
   addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(onResize, 80); });
+  addEventListener('textsizechange', onResize); // 「Aa」選單改了文字大小：重新排標籤與路徑列
   document.querySelectorAll('#modeSeg button').forEach(b => { b.onclick = () => setMode(b.dataset.mode); });
 }

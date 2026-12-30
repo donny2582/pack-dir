@@ -13,7 +13,8 @@
 //   search.js    模糊搜尋：搜尋框、結果對話框、定位標示
 //   version.js   版本視窗：列出 GitHub 上的版本、更新或退版
 //   info.js      按一下選取、資訊卡、開啟／在檔案總管中顯示／複製路徑
-//   theme.js     外觀主題：日間、夜間、跟隨系統
+//   display.js   「Aa」顯示設定：外觀主題（日間、夜間、跟隨系統）與文字大小
+//   dialog.js    確認框（取代瀏覽器內建的 confirm()）
 import { state, TOKEN } from './state.js';
 import { $, api } from './util.js';
 import { startLifecycle, markDead } from './lifecycle.js';
@@ -24,11 +25,13 @@ import { initInteractions } from './interact.js';
 import { initSearch, isSearchOpen, searchKey, focusSearch } from './search.js';
 import { initVersion, isVersionOpen, closeVersion } from './version.js';
 import { initInfo, selectedNode, clearSelection, primaryAction } from './info.js';
-import { initTheme, isThemeMenuOpen, closeThemeMenu } from './theme.js';
+import { initDisplay, isDispMenuOpen, closeDispMenu, stepTextSize } from './display.js';
+import { initDialog, isConfirmOpen, confirmKey } from './dialog.js';
 import { isCrumbMenuOpen, closeCrumbMenu } from './chrome.js';
 
 // 各模組綁定自己的按鈕與事件
-initTheme();
+initDisplay();
+initDialog();
 initSetup();
 initBrowser();
 initViz();
@@ -48,8 +51,15 @@ $('#btnRescan').onclick = () => { if (state.data) startScan(state.data.root); };
 
 // 全域鍵盤：依序交給最上層的對話框處理，都沒開時才是圖表的快速鍵
 addEventListener('keydown', e => {
-  // 小選單（主題、路徑列的「…」）開著時，Esc 只關選單
-  if (e.key === 'Escape' && (isThemeMenuOpen() || isCrumbMenuOpen())) { closeThemeMenu(); closeCrumbMenu(); return; }
+  // 確認框在最上層：只處理它自己的按鍵
+  if (isConfirmOpen()) { confirmKey(e); return; }
+  // Ctrl＋＝（或 Ctrl＋＋）放大文字、Ctrl＋－ 縮小、Ctrl＋0 還原：取代瀏覽器的縮放（瀏覽器的縮放每次啟動都會重設）
+  if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+    const d = e.key === '=' || e.key === '+' ? 1 : e.key === '-' || e.key === '_' ? -1 : e.key === '0' ? 0 : null;
+    if (d !== null) { e.preventDefault(); stepTextSize(d); return; }
+  }
+  // 小選單（「Aa」顯示設定、路徑列的「…」）開著時，Esc 只關選單
+  if (e.key === 'Escape' && (isDispMenuOpen() || isCrumbMenuOpen())) { closeDispMenu(); closeCrumbMenu(); return; }
   if (isBrowserOpen()) { if (e.key === 'Escape') closeBrowser(); return; }
   if (isVersionOpen()) { if (e.key === 'Escape') closeVersion(); return; }
   if (isSearchOpen()) { searchKey(e); return; }

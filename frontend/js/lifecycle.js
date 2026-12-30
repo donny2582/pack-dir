@@ -5,12 +5,13 @@ import { $ } from './util.js';
 let hbFail = 0;       // 心跳連續失敗的次數
 let byeSent = false;  // 已經送過關閉通知（beforeunload 與 pagehide 可能都會觸發，只送一次）
 
-/** 顯示「程式已經結束」的橫幅 */
-export function markDead(msg) {
+/** 顯示「程式已經結束」的橫幅；info 為 true 時用一般訊息的顏色（例如換成新版本，不是錯誤） */
+export function markDead(msg, info) {
   if (state.dead) return;
   state.dead = true;
   const b = $('#dead');
   b.textContent = msg || '程式已經結束（可能已閒置逾時，或已被關閉）。如需繼續使用，請重新執行 circle_viz.exe。';
+  b.classList.toggle('info', !!info);
   b.classList.add('show');
 }
 

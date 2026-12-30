@@ -3,6 +3,7 @@
 import { state } from './state.js';
 import { $, api, esc, fmtSize } from './util.js';
 import { markDead } from './lifecycle.js';
+import { askConfirm } from './dialog.js';
 
 let busy = false;      // 正在檢查或安裝（期間不能關閉視窗，也不能再按其他按鈕）
 let installed = null;  // 已經安裝好、等著重新啟動的版本標籤
@@ -25,11 +26,16 @@ function openVersion() {
   (installed ? $('#vRestart') : $('#vCheck')).focus();
 }
 
-/** 視窗下方的訊息；kind = 'err' 紅字、'ok' 綠字 */
+/** 視窗下方的訊息；kind = 'err' 紅字、'ok' 綠字、'busy' 前面加上小轉圈（處理中） */
 function setMsg(text, kind) {
   const m = $('#vMsg');
   m.textContent = text || '';
-  m.className = 'vmsg' + (kind ? ' ' + kind : '');
+  m.className = 'vmsg' + (kind && kind !== 'busy' ? ' ' + kind : '');
+  if (kind === 'busy') {
+    const s = document.createElement('span');
+    s.className = 'mini';
+    m.prepend(s);
+  }
 }
 
 /** 檢查或安裝期間停用按鈕（「目前使用」「無法安裝」這類本來就停用的按鈕不動） */
@@ -43,7 +49,7 @@ function setBusy(on) {
 
 /** 向後端要 GitHub 上的版本清單 */
 async function check() {
-  setMsg('正在連線到 GitHub…');
+  setMsg('正在連線到 GitHub…', 'busy');
   setBusy(true);
   let r;
   try { r = await api('releases', {}); }
@@ -116,8 +122,13 @@ function render(r) {
 async function install(rel, r) {
   const verb = rel.cmp > 0 ? '更新' : '退回';
   const size = rel.size ? `（${fmtSize(rel.size)}）` : '';
-  if (!confirm(`要${verb}到 ${rel.tag} 嗎？\n\n會從 GitHub 下載 ${rel.tag} 的 circle_viz.exe${size}，驗證 SHA-256 後取代：\n${r.exe}\n\n完成後按「立即重新啟動」就會使用 ${rel.tag}。`)) return;
-  setMsg(`正在下載並驗證 ${rel.tag}…`);
+  const yes = await askConfirm({
+    title: `要${verb}到 ${rel.tag} 嗎？`,
+    message: `會從 GitHub 下載 ${rel.tag} 的 circle_viz.exe${size}，驗證 SHA-256 後取代：\n${r.exe}\n\n完成後按「立即重新啟動」就會使用 ${rel.tag}。`,
+    ok: rel.cmp > 0 ? '更新' : '退回',
+  });
+  if (!yes) return;
+  setMsg(`正在下載並驗證 ${rel.tag}…`, 'busy');
   setBusy(true);
   try { await api('update', { tag: rel.tag }); }
   catch (e) { setBusy(false); setMsg(e.message, 'err'); return; }
@@ -136,7 +147,7 @@ async function restart() {
   catch (e) { setBusy(false); setMsg(e.message, 'err'); return; }
   busy = false;
   closeVersion();
-  markDead(`正在以 ${installed} 重新啟動：新的分頁會自動開啟，這個分頁可以關閉了。`);
+  markDead(`正在以 ${installed} 重新啟動：新的分頁會自動開啟，這個分頁可以關閉了。`, true);
 }
 
 /** 綁定右上角的版本號與視窗裡的按鈕 */

@@ -234,7 +234,7 @@ impl App {
         json!({
             "path": self.initial.path_text,
             "error": self.initial.error,
-            "settings": { "depth": s.depth, "excludes": s.excludes, "hidden": s.hidden, "theme": s.theme },
+            "settings": { "depth": s.depth, "excludes": s.excludes, "hidden": s.hidden, "theme": s.theme, "textSize": s.text_size },
             "recent": s.recent,
             "shortcuts": shell::shortcuts(),
             "drives": win::logical_drives(),

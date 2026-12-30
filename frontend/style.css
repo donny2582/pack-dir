@@ -1,5 +1,5 @@
 /* ───────── 主題（配色變數） ─────────
-   夜間是預設值；<html data-theme="light"> 時換成日間配色（由 theme.js 依使用者的選擇或 Windows 的設定切換）。
+   夜間是預設值；<html data-theme="light"> 時換成日間配色（由 display.js 依使用者的選擇或 Windows 的設定切換）。
    畫面上所有顏色都從這裡取，要調整配色只改這兩組變數即可。 */
 :root, :root[data-theme="dark"] {
   color-scheme: dark;                         /* 捲軸、勾選框等瀏覽器內建元件也用深色 */
@@ -21,7 +21,9 @@
   --lb-text: #e6edf3; --lb-dir: #c9d1d9; --lb-sub: #8b949e; --lb-empty: #6e7681; --lb-halo: #0d1117;
   /* 搜尋定位的標示、搜尋結果的符合文字 */
   --mark: #ffd33d; --mark-bg: rgba(255, 211, 61, .22); --mark-text: #ffd33d;
-  /* 搜尋結果的標籤：綠＝完全符合、紫＝同音字／拼音／近音、橘＝錯字／縮寫 */
+  /* 漣漪與載入畫面的水流 */
+  --water: #58a6ff; --water-soft: #79c0ff; --water-deep: #1f6feb; --water-track: rgba(88, 166, 255, .16);
+  /* 標籤：綠＝完全符合／最新、紫＝同音字／拼音／近音／目前使用、橘＝錯字／縮寫／預覽版 */
   --b-ok: #3fb950; --b-py: #d2a8ff; --b-fz: #f0883e;
 }
 :root[data-theme="light"] {
@@ -41,38 +43,67 @@
   --c-coll-fill: rgba(9, 105, 218, .08); --c-merged: #afb8c1; --c-hover: #1f2328;
   --lb-text: #1f2328; --lb-dir: #24292f; --lb-sub: #57606a; --lb-empty: #8c959f; --lb-halo: #ffffff;
   --mark: #bf8700; --mark-bg: rgba(212, 167, 44, .25); --mark-text: #7d4e00;
+  --water: #0969da; --water-soft: #54aeff; --water-deep: #0550ae; --water-track: rgba(9, 105, 218, .12);
   --b-ok: #1a7f37; --b-py: #8250df; --b-fz: #bc4c00;
+}
+
+/* ───────── 文字大小與動畫節奏 ─────────
+   --fs 是文字大小的倍率（「Aa」選單：小 0.9、標準 1、大 1.15、特大 1.3、超大 1.5），由 display.js 設定。
+   字級都從這裡取；「標準」時最小是 12px。 */
+:root {
+  --fs: 1;
+  --f12: calc(12px * var(--fs)); --f13: calc(13px * var(--fs)); --f14: calc(14px * var(--fs));
+  --f15: calc(15px * var(--fs)); --f16: calc(16px * var(--fs)); --f20: calc(20px * var(--fs));
+  --d-fast: .12s;                      /* 滑鼠移過、小選單 */
+  --d-base: .18s;                      /* 視窗、資訊卡 */
+  --ease-out: cubic-bezier(.2, .7, .3, 1);
 }
 
 /* ───────── 基本樣式 ───────── */
 * { box-sizing: border-box; }
 html, body {
   margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
-  font: 13px/1.5 "Segoe UI", "Microsoft JhengHei UI", "Microsoft JhengHei", system-ui, sans-serif;
+  font: var(--f13)/1.5 "Segoe UI", "Microsoft JhengHei UI", "Microsoft JhengHei", system-ui, sans-serif;
 }
 button {
   font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--border);
   border-radius: 6px; padding: 5px 12px; cursor: pointer; white-space: nowrap;
+  transition: border-color var(--d-fast), background-color var(--d-fast), transform .08s;
 }
 button:hover { border-color: var(--border-hover); }
+button:active:not(:disabled) { transform: translateY(1px) scale(.98); }   /* 按下去的感覺 */
 button:disabled { opacity: .45; cursor: default; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 button.primary { background: #238636; border-color: #2ea043; color: #fff; }
 button.primary:hover { background: #2ea043; }
 button.ghost { background: transparent; }
+button.danger { background: #da3633; border-color: #f85149; color: #fff; }
 input {
   font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border);
-  border-radius: 6px; padding: 6px 10px; outline: none;
+  border-radius: 6px; padding: 6px 10px; outline: none; transition: border-color var(--d-fast), box-shadow var(--d-fast);
 }
 input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 input[type=checkbox] { accent-color: var(--accent); vertical-align: -2px; }
 .mono { font-family: "Cascadia Mono", Consolas, "Microsoft JhengHei UI", monospace; } /* 路徑用等寬字 */
+
+/* 小轉圈：按鈕或訊息裡的「處理中」 */
+.mini {
+  display: inline-block; width: 1em; height: 1em; vertical-align: -.15em; margin-right: .35em;
+  border-radius: 50%; border: 2px solid var(--water-track); border-top-color: var(--water);
+  animation: spin .8s linear infinite;
+}
+button.busy { pointer-events: none; }
+button.busy::before {
+  content: ""; display: inline-block; width: .9em; height: .9em; vertical-align: -.1em; margin-right: .4em;
+  border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite;
+}
 
 /* ───────── 上方工具列 ───────── */
 #app { position: fixed; inset: 0; display: flex; flex-direction: column; } /* 工具列在上、圖表填滿其餘空間 */
 #topbar {
   /* 視窗太窄、一行放不下時換到第二行，而不是跑到右上角的區塊底下 */
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 48px;
-  /* 右邊留給固定在右上角的 #corner（寬度由 theme.js 量好後填入 --corner-w） */
+  /* 右邊留給固定在右上角的 #corner（寬度由 display.js 量好後填入 --corner-w） */
   padding: 8px calc(var(--corner-w, 190px) + 6px) 8px 14px;
   background: var(--panel); border-bottom: 1px solid var(--border);
 }
@@ -82,54 +113,71 @@ input[type=checkbox] { accent-color: var(--accent); vertical-align: -2px; }
 #crumbs { display: flex; align-items: center; gap: 2px; min-width: 140px; flex: 1 1 220px; overflow: hidden; white-space: nowrap; }
 #crumbs a, #crumbs .more {
   color: var(--muted); padding: 2px 6px; border-radius: 4px; cursor: pointer;
-  overflow: hidden; text-overflow: ellipsis; max-width: 280px; flex: none;
+  overflow: hidden; text-overflow: ellipsis; max-width: calc(280px * var(--fs)); flex: none;
+  transition: color var(--d-fast), background-color var(--d-fast);
 }
 #crumbs a:hover, #crumbs .more:hover { color: var(--text); background: var(--panel2); }
 #crumbs a.cur { color: var(--text); font-weight: 600; flex: 0 1 auto; min-width: 3em; } /* 目前的資料夾：空間不夠時縮短 */
 #crumbs.measuring a.cur { flex: none; } /* chrome.js 計算要摺疊幾層時，先不讓它縮短 */
 #crumbs .sep { color: var(--sep); flex: none; }
 #crumbs .more { background: none; border: 0; font: inherit; }
-/* 「…」展開後的選單：列出被摺疊的層級 */
+/* 小選單（路徑列「…」、「Aa」顯示設定）：淡入並往下滑一點點 */
 .menu {
-  position: fixed; z-index: 45; display: none; min-width: 180px; max-width: 480px; max-height: 60vh; overflow: auto; padding: 4px;
+  position: fixed; z-index: 45; visibility: hidden; opacity: 0; transform: translateY(-4px);
+  min-width: 180px; max-width: 480px; max-height: 70vh; overflow: auto; padding: 4px;
   background: var(--float-bg); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px var(--shadow);
+  transition: opacity var(--d-fast) var(--ease-out), transform var(--d-fast) var(--ease-out), visibility 0s linear var(--d-fast);
 }
-.menu.show { display: block; }
-.menu button {
+.menu.show { visibility: visible; opacity: 1; transform: none; transition: opacity var(--d-fast) var(--ease-out), transform var(--d-fast) var(--ease-out); }
+#crumbMenu button {
   display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 5px;
   padding: 5px 10px; overflow: hidden; text-overflow: ellipsis;
 }
-.menu button:hover { background: var(--panel2); }
-.menu button.on::before { content: "✓ "; }
-/* 「依大小／依檔案數」切換鈕 */
+#crumbMenu button:hover { background: var(--panel2); }
+/* 「依大小／依檔案數」切換鈕，以及「Aa」選單裡的分段按鈕 */
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; flex: none; }
 .seg button { border: 0; border-radius: 0; background: transparent; color: var(--muted); padding: 5px 10px; }
 .seg button.on { background: var(--seg-on); color: var(--text); }
 /* 搜尋框與「查詢」按鈕黏在一起 */
 .search { display: flex; flex: none; }
-#q { width: 210px; padding: 5px 10px; border-radius: 6px 0 0 6px; }
+#q { width: calc(210px * min(var(--fs), 1.2)); padding: 5px 10px; border-radius: 6px 0 0 6px; }
 #btnSearch { border-radius: 0 6px 6px 0; margin-left: -1px; }
 
-/* ───────── 右上角：主題切換、版本號與作者 ─────────
+/* ───────── 右上角：「Aa」顯示設定、版本號與作者 ─────────
    固定在畫面右上角，圖表畫面時落在工具列右端，設定與掃描畫面時也看得到 */
 #corner {
-  position: fixed; top: 0; right: 0; height: 48px; z-index: 30;
+  position: fixed; top: 0; right: 0; height: calc(30px * var(--fs) + 18px); z-index: 30;
   display: flex; align-items: center; gap: 6px; padding: 0 14px 0 6px;
 }
-#themeBtn { padding: 3px 8px; font-size: 14px; line-height: 1.2; background: transparent; }
+#dispBtn { padding: 3px 9px; font-weight: 600; background: transparent; }
 /* 版本號在上、作者在下的兩行文字；外觀像連結，按一下開啟版本視窗 */
 .about {
   display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25;
   background: none; border: 0; padding: 2px 4px; cursor: pointer; white-space: nowrap;
 }
-.about .av { color: var(--text); font-size: 12px; font-weight: 600; }
-.about .aa { color: var(--muted); font-size: 11px; }
+.about .av { color: var(--text); font-size: var(--f12); font-weight: 600; }
+.about .aa { color: var(--muted); font-size: var(--f12); }
 .about:hover .av, .about:hover .aa { text-decoration: underline; }
+/* 「Aa」選單：上半部主題、下半部文字大小 */
+#dispMenu { width: calc(300px * min(var(--fs), 1.3)); padding: 10px 12px; }
+#dispMenu .dlab { color: var(--muted); font-size: var(--f12); margin: 4px 0 6px; }
+#dispMenu .dlab + .seg, #dispMenu .seg { display: flex; width: 100%; }
+#dispMenu .seg button { flex: 1; padding: 5px 0; white-space: nowrap; } /* 「標準」「特大」不可斷成兩行 */
+#dispMenu .seg + .dlab { margin-top: 12px; }
+#dispMenu .dprev { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
+#dispMenu .dprev b { display: block; font-size: var(--f14); }
+#dispMenu .dprev span { color: var(--muted); font-size: var(--f12); }
+#dispMenu .dfoot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; color: var(--subtle); font-size: var(--f12); }
+#dispMenu .dfoot button { background: none; border: 0; color: var(--accent); padding: 0; }
 
 /* ───────── 圓圈圖 ───────── */
 #viz { position: relative; flex: 1; min-height: 0; }
 #svg { display: block; width: 100%; height: 100%; user-select: none; }
-#svg circle { vector-effect: non-scaling-stroke; } /* 縮放動畫時外框粗細不變 */
+/* 縮放動畫時外框粗細不變；外框與按壓用短暫的漸變，回饋比較柔和 */
+#svg circle {
+  vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center;
+  transition: stroke var(--d-fast), stroke-width var(--d-fast), transform .1s var(--ease-out), filter var(--d-fast);
+}
 /* 各種節點的外觀（class 由 viz.js 的 nodeClass 決定；檔案的填色由 colors.js 直接指定） */
 circle.dir { fill: var(--c-dir-fill); stroke: var(--c-dir-stroke); stroke-width: 1; }
 /* 目前放大的資料夾（整個畫面最外圈） */
@@ -140,16 +188,24 @@ circle.limit { fill: var(--c-limit-fill); stroke: var(--c-gray); stroke-width: 1
 circle.collapsed { fill: var(--c-coll-fill); stroke: var(--accent); stroke-width: 1; stroke-dasharray: 4 3; }
 circle.merged { fill: var(--c-merged); fill-opacity: .55; stroke: var(--c-gray); stroke-width: .8; stroke-dasharray: 1 2; }
 circle.denied { stroke: var(--danger); stroke-dasharray: 3 3; }
-circle.target { stroke: var(--accent); stroke-width: 1.6; }      /* 左鍵會作用的項目 */
-circle.hover { stroke: var(--c-hover); stroke-width: 2; }        /* 滑鼠指到的項目 */
-circle.selected { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; } /* 按一下選取的項目（資訊卡顯示的那一個） */
+circle.target { stroke: var(--accent); stroke-width: 1.6; }                 /* 左鍵會作用的項目 */
+circle.hover { stroke: var(--c-hover); stroke-width: 2; filter: brightness(1.12); } /* 滑鼠指到的項目：外框＋稍微變亮 */
+circle.pressed { transform: scale(.96); }                                   /* 按下去時微縮，放開時彈回 */
+/* 按一下選取的項目：藍色粗框像漣漪一樣由外往內收進來 */
+circle.selected { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; animation: selin .34s var(--ease-out); }
+@keyframes selin { from { stroke-width: 12; stroke-opacity: 0; } to { stroke-width: 3; stroke-opacity: 1; } }
+/* 按兩下開啟、等待程式打開檔案時：外框一明一暗 */
+circle.opening { animation: opening .7s ease-in-out infinite alternate; }
+@keyframes opening { from { stroke-opacity: 1; } to { stroke-opacity: .25; } }
 .labels text {
-  pointer-events: none; fill: var(--lb-text); font-size: 11px;
+  pointer-events: none; fill: var(--lb-text); font-size: var(--f12);
   paint-order: stroke; stroke: var(--lb-halo); stroke-width: 3px; stroke-linejoin: round;
 }
+.labels > text, .labels > .marker { animation: lblin var(--d-base) ease-out both; } /* 放大後標籤淡入，不要一次跳出來 */
+@keyframes lblin { from { opacity: 0; } to { opacity: 1; } }
 .labels text.dirlabel { font-weight: 600; fill: var(--lb-dir); }
-.labels .sub { fill: var(--lb-sub); font-size: 10px; }
-.labels text.empty { fill: var(--lb-empty); font-size: 14px; }
+.labels .sub { fill: var(--lb-sub); font-size: calc(11px * var(--fs)); }
+.labels text.empty { fill: var(--lb-empty); font-size: var(--f14); }
 /* 搜尋定位的項目 */
 .marker { pointer-events: none; }
 .marker circle { fill: none; }
@@ -159,65 +215,90 @@ circle.selected { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none
   transform-box: fill-box; transform-origin: center; animation: pulse 1.4s ease-out 4;
 }
 @keyframes pulse { from { transform: scale(1); opacity: .95; } to { transform: scale(2.4); opacity: 0; } }
-.labels text.marklabel { fill: var(--mark); font-weight: 600; font-size: 12px; }
+.labels text.marklabel { fill: var(--mark); font-weight: 600; font-size: var(--f12); }
+/* 點擊的漣漪：先出現一顆小水滴，再擴散三圈同心圓，邊擴散邊變淡（viz.js 的 ripple） */
+.ripples { pointer-events: none; }
+.ripples circle { fill: none; stroke: var(--water); stroke-width: 1.5; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; }
+.ripples .rw { opacity: 0; animation: rwout .9s var(--ease-out) forwards; }
+.ripples .rd { fill: var(--water-deep); stroke: none; animation: rdrop .35s ease-out forwards; }
+@keyframes rwout { from { transform: scale(.04); opacity: .8; } to { transform: scale(1); opacity: 0; } }
+@keyframes rdrop { from { transform: scale(1); opacity: 1; } to { transform: scale(.2); opacity: 0; } }
 
-/* ───────── 資訊卡（按一下選取檔案時顯示在圖的右上方） ───────── */
+/* ───────── 資訊卡（按一下選取檔案時顯示在圖的右上方，從右邊滑進來） ───────── */
 #info {
-  position: absolute; top: 12px; right: 12px; z-index: 5; display: none; width: 320px; max-width: calc(100% - 24px);
+  position: absolute; top: 12px; right: 12px; z-index: 5; width: calc(320px * var(--fs)); max-width: calc(100% - 24px);
   max-height: calc(100% - 24px); overflow: auto;
   background: var(--float-bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
   box-shadow: 0 8px 24px var(--shadow);
+  visibility: hidden; opacity: 0; transform: translateX(14px);
+  transition: opacity var(--d-base) var(--ease-out), transform var(--d-base) var(--ease-out), visibility 0s linear var(--d-base);
 }
-#info.show { display: block; }
+#info.show { visibility: visible; opacity: 1; transform: none; transition: opacity var(--d-base) var(--ease-out), transform var(--d-base) var(--ease-out); }
+#info.swap { animation: swap var(--d-base) ease-out; }   /* 改選另一個項目時，內容淡入替換 */
+@keyframes swap { from { opacity: .35; } to { opacity: 1; } }
 #info .ihead { display: flex; align-items: center; gap: 8px; }
 #info .idot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-#info .iname { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; word-break: break-all; }
-#info .iclose { background: none; border: 0; color: var(--muted); padding: 0 4px; font-size: 14px; }
+#info .iname { flex: 1; min-width: 0; font-weight: 600; font-size: var(--f14); word-break: break-all; }
+#info .iclose { background: none; border: 0; color: var(--muted); padding: 0 4px; font-size: var(--f14); }
 #info .iclose:hover { color: var(--text); }
-#info .imeta { color: var(--muted); font-size: 12px; margin: 2px 0 8px 20px; }
-#info dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 12px; }
+#info .imeta { color: var(--muted); font-size: var(--f12); margin: 2px 0 8px 20px; }
+#info dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: var(--f12); }
 #info dt { color: var(--muted); }
 #info dd { margin: 0; word-break: break-all; }
-#info dd.mono { color: var(--path); font-size: 11.5px; user-select: text; }
+#info dd.mono { color: var(--path); user-select: text; }
 #info .iact { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-#info .iact button { padding: 4px 10px; font-size: 12px; }
-#info .ihint { color: var(--subtle); font-size: 11px; margin-top: 8px; }
+#info .iact button { padding: 4px 10px; font-size: var(--f12); }
+#info .ihint { color: var(--subtle); font-size: var(--f12); margin-top: 8px; }
 
 /* ───────── 統計、圖例、提示框、訊息 ───────── */
-#stats { position: absolute; left: 14px; bottom: 10px; color: var(--muted); font-size: 12px; pointer-events: none; max-width: 58%; }
+#stats { position: absolute; left: 14px; bottom: 10px; color: var(--muted); font-size: var(--f12); pointer-events: none; max-width: 58%; }
 #stats .note { color: var(--warn); }
 #legend {
-  position: absolute; right: 12px; bottom: 10px; min-width: 210px; max-height: 46%; overflow: auto;
-  background: var(--legend-bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+  position: absolute; right: 12px; bottom: 10px; min-width: calc(210px * var(--fs)); max-height: 46%; overflow: auto;
+  background: var(--legend-bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: var(--f12);
 }
-#legend h4 { margin: 0 0 4px; font-size: 12px; color: var(--muted); font-weight: 600; cursor: pointer; user-select: none; }
+#legend h4 { margin: 0 0 4px; font-size: var(--f12); color: var(--muted); font-weight: 600; cursor: pointer; user-select: none; }
 #legend.min .row { display: none; }
 #legend .row { display: flex; align-items: center; gap: 8px; padding: 1px 0; }
 #legend .sw { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 #legend .ext { flex: 1; white-space: nowrap; }
 #legend .num { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* 提示框：不攔截滑鼠（pointer-events: none），否則會擋住底下的圓 */
+/* 提示框：不攔截滑鼠（pointer-events: none），否則會擋住底下的圓；出現時淡入 */
 #tooltip {
-  position: fixed; pointer-events: none; z-index: 50; display: none; max-width: 520px; font-size: 12px;
+  position: fixed; pointer-events: none; z-index: 50; display: none; max-width: calc(520px * var(--fs)); font-size: var(--f12);
   background: var(--float-bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px;
   box-shadow: 0 8px 24px var(--shadow);
 }
-#tooltip .t { font-weight: 600; font-size: 13px; word-break: break-all; }
+#tooltip.show { display: block; animation: tipin var(--d-fast) ease-out; }
+@keyframes tipin { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+#tooltip .t { font-weight: 600; font-size: var(--f13); word-break: break-all; }
 #tooltip .m { color: var(--muted); }
-#tooltip .p { color: var(--path); word-break: break-all; margin-top: 4px; font-size: 11.5px; }
-#tooltip .h { color: var(--subtle); margin-top: 5px; font-size: 11px; }
+#tooltip .p { color: var(--path); word-break: break-all; margin-top: 4px; }
+#tooltip .h { color: var(--subtle); margin-top: 5px; }
+/* 提示訊息：從下方滑上來；成功 ✓、錯誤 ✕、一般 ℹ；可以按 ✕ 關閉 */
 #toast {
-  position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); z-index: 60; display: none; max-width: 70%;
-  background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px;
+  position: fixed; left: 50%; bottom: 28px; z-index: 60; max-width: min(70%, 720px);
+  display: flex; align-items: flex-start; gap: 10px;
+  background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px 8px 14px;
   box-shadow: 0 8px 24px var(--shadow);
+  visibility: hidden; opacity: 0; transform: translate(-50%, 10px);
+  transition: opacity var(--d-base) var(--ease-out), transform var(--d-base) var(--ease-out), visibility 0s linear var(--d-base);
 }
-#toast.err { border-color: var(--danger); color: var(--danger-text); }
+#toast.show { visibility: visible; opacity: 1; transform: translate(-50%, 0); transition: opacity var(--d-base) var(--ease-out), transform var(--d-base) var(--ease-out); }
+#toast .ticon { flex: none; font-weight: 700; }
+#toast .tmsg { flex: 1; white-space: pre-wrap; word-break: break-word; }
+#toast .tclose { flex: none; background: none; border: 0; color: var(--muted); padding: 0 4px; }
+#toast.ok .ticon { color: var(--ok); }
+#toast.info .ticon { color: var(--accent); }
+#toast.err { border-color: var(--danger); }
+#toast.err .ticon, #toast.err .tmsg { color: var(--danger-text); }
 /* 「程式已經結束」的橫幅，蓋在所有東西上面 */
 .banner {
   position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: none; text-align: center;
   background: var(--danger-bg); color: var(--danger-text); border-bottom: 1px solid var(--danger); padding: 10px 16px;
 }
 .banner.show { display: block; }
+.banner.info { background: var(--panel2); color: var(--text); border-bottom-color: var(--accent); } /* 一般訊息（例如換成新版本） */
 
 /* ───────── 設定畫面與掃描進度 ───────── */
 /* 全螢幕畫面（設定、掃描進度）：加上 .show 才顯示，蓋在圖表上面 */
@@ -225,84 +306,102 @@ circle.selected { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none
   position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
   background: var(--bg); z-index: 20; overflow: auto; padding: 24px;
 }
-.screen.show { display: flex; }
-.card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px 26px; width: min(660px, 100%); }
-.card h1 { margin: 0 0 4px; font-size: 20px; }
+.screen.show { display: flex; animation: lblin var(--d-base) ease-out; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px 26px; width: min(calc(660px * var(--fs)), 100%); }
+.card h1 { margin: 0 0 4px; font-size: var(--f20); }
 .card .sub { margin: 0 0 16px; color: var(--muted); }
-label.l { display: block; color: var(--muted); margin: 14px 0 6px; font-size: 12px; }
+label.l { display: block; color: var(--muted); margin: 14px 0 6px; font-size: var(--f12); }
 .row { display: flex; gap: 8px; align-items: center; }
 .row.end { justify-content: flex-end; margin-top: 20px; }
 .row > input { flex: 1; min-width: 0; }
 .opts { gap: 24px; margin-top: 14px; color: var(--muted); }
-#inDepth { width: 72px; margin-left: 8px; }
+#inDepth { width: calc(72px * var(--fs)); margin-left: 8px; }
 #inExcludes { width: 100%; }
 .err { color: var(--danger-text); margin-top: 10px; min-height: 1.2em; white-space: pre-wrap; }
 #recent { list-style: none; margin: 0; padding: 0; }
 #recent li {
   padding: 4px 8px; border-radius: 6px; cursor: pointer; color: var(--muted);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background-color var(--d-fast), color var(--d-fast);
 }
 #recent li:hover { background: var(--panel2); color: var(--text); }
 .center { text-align: center; }
-/* 掃描中的轉圈動畫 */
-.spinner {
-  width: 42px; height: 42px; margin: 4px auto 16px; border-radius: 50%;
-  border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 1s linear infinite;
-}
 @keyframes spin { to { transform: rotate(360deg); } }
-#scanCount { font-size: 16px; font-weight: 600; }
+/* 載入畫面：水流環。外圈兩段水流帶著水滴旋轉，中間持續擴散漣漪；重新掃描時中間顯示預估進度 */
+.flow { display: block; width: calc(150px * var(--fs)); height: calc(150px * var(--fs)); margin: 0 auto 14px; }
+.flow circle { fill: none; transform-box: fill-box; transform-origin: center; }
+.flow .track { stroke: var(--water-track); stroke-width: 8; }
+.flow .stream { stroke: var(--water); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 90 224; animation: spin 2.4s linear infinite; }
+.flow .stream2 { stroke: var(--water-soft); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 26 288; stroke-dashoffset: -100; animation: spin 2.4s linear infinite; }
+.flow .drops { transform-box: view-box; transform-origin: 80px 80px; animation: spin 2s linear infinite; }
+.flow .drops circle { fill: var(--water); }
+.flow .drops circle + circle { fill: var(--water-soft); }
+.flow .rip { stroke: var(--water-soft); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 0; animation: ripin 2.4s ease-out infinite; }
+.flow .rip.d2 { animation-delay: .8s; } .flow .rip.d3 { animation-delay: 1.6s; }
+@keyframes ripin { from { transform: scale(.25); opacity: .7; } to { transform: scale(1); opacity: 0; } }
+.flow text { fill: var(--text); font-size: 17px; font-weight: 600; }
+#scanCount { font-size: var(--f16); font-weight: 600; font-variant-numeric: tabular-nums; }
+#scanStats { color: var(--muted); font-size: var(--f12); margin-top: 2px; font-variant-numeric: tabular-nums; }
 #scanCur { color: var(--muted); margin: 8px 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .warn { color: var(--warn); min-height: 1.2em; margin-bottom: 12px; }
 
-/* ───────── 資料夾瀏覽器 ───────── */
-/* 對話框（資料夾瀏覽器、搜尋結果、版本視窗共用）：半透明的背景，加上 .show 才顯示 */
-.modal { position: fixed; inset: 0; background: var(--overlay); display: none; align-items: center; justify-content: center; z-index: 40; }
-.modal.show { display: flex; }
-.card.wide { width: min(760px, 94vw); height: min(620px, 90vh); display: flex; flex-direction: column; }
+/* ───────── 對話框（資料夾瀏覽器、搜尋結果、版本視窗、確認框共用） ─────────
+   背景淡入；視窗從 96% 放大到 100% 並淡入，約 0.18 秒；關閉時快一點 */
+.modal {
+  position: fixed; inset: 0; background: var(--overlay); display: flex; align-items: center; justify-content: center; z-index: 40;
+  visibility: hidden; opacity: 0; transition: opacity var(--d-fast) ease-in, visibility 0s linear var(--d-fast);
+}
+.modal.show { visibility: visible; opacity: 1; transition: opacity var(--d-base) var(--ease-out); }
+.modal > .card { transform: scale(.96); transition: transform var(--d-fast) ease-in; }
+.modal.show > .card { transform: none; transition: transform var(--d-base) var(--ease-out); }
+.card.wide { width: min(calc(760px * var(--fs)), 94vw); height: min(620px, 90vh); display: flex; flex-direction: column; }
 #bPath { flex: 1; min-width: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
-.chips button { padding: 3px 10px; font-size: 12px; }
+.chips button { padding: 3px 10px; font-size: var(--f12); }
 #bList { list-style: none; margin: 0; padding: 4px; flex: 1; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
-#bList li { padding: 4px 10px; border-radius: 5px; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+#bList li { padding: 4px 10px; border-radius: 5px; cursor: pointer; display: flex; gap: 8px; align-items: center; transition: background-color var(--d-fast); }
 #bList li:hover { background: var(--panel2); }
 #bList li.empty { color: var(--muted); cursor: default; }
 #bList li.empty:hover { background: none; }
-.hint { color: var(--subtle); font-size: 12px; margin-right: auto; }
+.hint { color: var(--subtle); font-size: var(--f12); margin-right: auto; }
+/* 程式自己的確認框（取代瀏覽器內建的 confirm()，跟著日間／夜間主題） */
+.card.cdlg { width: min(calc(440px * var(--fs)), 92vw); }
+.cdlg .ctitle { font-size: var(--f15); font-weight: 600; margin: 0 0 8px; }
+.cdlg .cmsg { color: var(--text); white-space: pre-wrap; word-break: break-word; margin: 0; }
+.cdlg .row.end { margin-top: 18px; }
 
 /* ───────── 搜尋結果 ───────── */
-.card.sres { width: min(880px, 94vw); height: min(640px, 90vh); display: flex; flex-direction: column; }
+.card.sres { width: min(calc(880px * var(--fs)), 94vw); height: min(640px, 90vh); display: flex; flex-direction: column; }
 .shead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
-.shead .ttl { font-size: 15px; }
-.shead .sum { color: var(--muted); font-size: 12px; }
-.shead label { margin-left: auto; color: var(--muted); font-size: 12px; cursor: pointer; }
+.shead .ttl { font-size: var(--f15); }
+.shead .sum { color: var(--muted); font-size: var(--f12); }
+.shead label { margin-left: auto; color: var(--muted); font-size: var(--f12); cursor: pointer; }
 #sList {
   list-style: none; margin: 0; padding: 4px; flex: 1; overflow: auto; outline: none;
   border: 1px solid var(--border); border-radius: 8px; background: var(--bg);
 }
 #sList:focus { border-color: var(--border-hover); }
-#sList li.sr { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+#sList li.sr { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 6px; cursor: pointer; transition: background-color var(--d-fast); }
 #sList li.sr:hover { background: var(--panel2); }
 #sList li.sr.on { background: var(--sel-bg); box-shadow: inset 0 0 0 1px var(--sel-ring); }
 #sList li.empty { color: var(--muted); padding: 14px; }
 #sList .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-#sList .ico { flex: none; font-size: 13px; }
+#sList .ico { flex: none; }
 #sList .main { flex: 1; min-width: 0; }
 #sList .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #sList .nm mark { background: var(--mark-bg); color: var(--mark-text); border-radius: 2px; }
-#sList .pth { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#sList .sz { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 76px; text-align: right; }
-/* 標籤：綠＝完全符合／最新、紫＝同音字／拼音／近音／目前使用、橘＝錯字／縮寫／預覽版 */
-.badge { font-size: 11px; padding: 0 7px; border-radius: 10px; white-space: nowrap; border: 1px solid; flex: none; }
+#sList .pth { color: var(--muted); font-size: var(--f12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#sList .sz { color: var(--muted); font-size: var(--f12); white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 76px; text-align: right; }
+.badge { font-size: var(--f12); padding: 0 7px; border-radius: 10px; white-space: nowrap; border: 1px solid; flex: none; }
 .badge.ok { color: var(--b-ok); border-color: color-mix(in srgb, var(--b-ok) 45%, transparent); }
 .badge.py { color: var(--b-py); border-color: color-mix(in srgb, var(--b-py) 45%, transparent); }
 .badge.fz { color: var(--b-fz); border-color: color-mix(in srgb, var(--b-fz) 45%, transparent); }
-.hidn { font-size: 11px; color: var(--warn); white-space: nowrap; flex: none; }
-.snote { color: var(--warn); font-size: 12px; margin-top: 6px; min-height: 0; }
+.hidn { font-size: var(--f12); color: var(--warn); white-space: nowrap; flex: none; }
+.snote { color: var(--warn); font-size: var(--f12); margin-top: 6px; min-height: 0; }
 .snote:empty { display: none; }
 
 /* ───────── 版本視窗 ───────── */
-.card.vdlg { width: min(720px, 94vw); max-height: 86vh; display: flex; flex-direction: column; }
-.vnote { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
+.card.vdlg { width: min(calc(720px * var(--fs)), 94vw); max-height: 86vh; display: flex; flex-direction: column; }
+.vnote { color: var(--muted); font-size: var(--f12); margin: 0 0 10px; }
 .vnote a, #vList a { color: var(--accent); cursor: pointer; }
 #vList {
   list-style: none; margin: 0; padding: 4px; overflow: auto; min-height: 60px; flex: 1;
@@ -312,10 +411,18 @@ label.l { display: block; color: var(--muted); margin: 14px 0 6px; font-size: 12
 #vList li + li { border-top: 1px solid var(--panel2); }
 #vList li.empty { color: var(--muted); }
 #vList .vmain { flex: 1; min-width: 0; }
-#vList .vtag { font-weight: 600; font-size: 14px; margin-right: 8px; }
-#vList .vdate { color: var(--muted); font-size: 12px; }
-#vList .vtxt { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+#vList .vtag { font-weight: 600; font-size: var(--f14); margin-right: 8px; }
+#vList .vdate { color: var(--muted); font-size: var(--f12); }
+#vList .vtxt { color: var(--muted); font-size: var(--f12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 #vList li.cur { background: var(--ok-soft); }  /* 目前使用的版本 */
-.vmsg { margin-top: 10px; font-size: 13px; min-height: 1.2em; white-space: pre-wrap; }
+.vmsg { margin-top: 10px; min-height: 1.2em; white-space: pre-wrap; }
 .vmsg.err { color: var(--danger-text); }
 .vmsg.ok { color: var(--ok); }
+
+/* ───────── Windows 關閉「動畫效果」時：動畫與漸變縮到幾乎沒有 ───────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; transition-delay: 0s !important;
+  }
+}

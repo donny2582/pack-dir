@@ -36,11 +36,11 @@ async function runSearch(q, all) {
   const focus = state.focus || state.root;
   const scope = all || focus === state.root ? 0 : focus.data.i;
   busy = true;
-  $('#btnSearch').disabled = true;
+  $('#btnSearch').classList.add('busy'); // 按鈕上顯示小轉圈
   let r;
   try { r = await api('search', { seq: state.data.seq, q, scope }); }
   catch (e) { toast(e.message, true); return; }
-  finally { busy = false; $('#btnSearch').disabled = false; }
+  finally { busy = false; $('#btnSearch').classList.remove('busy'); }
   lastQuery = q;
   render(r, focus !== state.root);
 }

@@ -4,6 +4,7 @@ import { state, KIND } from './state.js';
 import { $, api, nf, fmtSize, toast, displayName, pathOf } from './util.js';
 import { colorFor, extOf, RISKY } from './colors.js';
 import { startScan } from './setup.js';
+import { askConfirm } from './dialog.js';
 
 let infoReq = 0;   // 資訊卡的請求序號：快速連點不同項目時，只採用最後一次的結果
 let cardPath = ''; // 資訊卡上顯示的完整路徑（「複製路徑」用）
@@ -21,10 +22,11 @@ function setSelClass(id, on) {
 
 /** 選取節點並顯示資訊卡 */
 export function select(n) {
-  if (state.selId !== n.data.i) setSelClass(state.selId, false);
+  const changed = state.selId !== n.data.i;
+  if (changed) setSelClass(state.selId, false);
   state.selId = n.data.i;
   setSelClass(n.data.i, true);
-  showCard(n);
+  showCard(n, changed);
 }
 
 /** 取消選取、關閉資訊卡 */
@@ -73,8 +75,15 @@ function describe(n) {
 }
 
 /** 填入資訊卡並顯示；修改日期另外向後端查詢 */
-function showCard(n) {
+function showCard(n, changed) {
   const info = describe(n);
+  // 卡片已經開著、改選另一個項目：內容用淡入替換（重新觸發 swap 動畫）；再點同一個項目則不重播
+  const card = $('#info');
+  if (changed && card.classList.contains('show')) {
+    card.classList.remove('swap');
+    void card.offsetWidth;
+    card.classList.add('swap');
+  }
   $('#iDot').style.background = n.data.k === KIND.FILE ? colorFor(extOf(n.data.n)) : 'var(--c-gray)';
   $('#iName').textContent = displayName(n);
   $('#iMeta').textContent = info.meta;
@@ -107,15 +116,32 @@ async function loadInfo(n) {
   }
 }
 
-/** 用 Windows 預設程式開啟；可能直接執行的類型（.exe、.bat…）先跳確認 */
+/**
+ * 用 Windows 預設程式開啟；可能直接執行的類型（.exe、.bat…）先跳確認（預設焦點在「取消」）。
+ * 等待程式打開的期間，圓圈外框一明一暗，表示「正在開啟」。
+ */
 export async function openNode(n) {
   const ext = extOf(n.data.n);
-  if (n.data.k === KIND.FILE && RISKY.has(ext) &&
-      !confirm(`「${n.data.n}」是 .${ext} 檔案。\n用預設程式開啟這類檔案時，可能會直接「執行」它。\n\n確定要開啟嗎？`)) return;
+  if (n.data.k === KIND.FILE && RISKY.has(ext)) {
+    const yes = await askConfirm({
+      title: `要開啟「${n.data.n}」嗎？`,
+      message: `這是 .${ext} 檔案。用預設程式開啟這類檔案時，可能會直接「執行」它。`,
+      ok: '開啟', danger: true, focusCancel: true,
+    });
+    if (!yes) return;
+  }
+  const el = state.elById.get(n.data.i);
+  if (el) el.classList.add('opening');
+  toast('正在開啟：' + n.data.n);
   try {
     await api('open', { seq: state.data.seq, id: n.data.i });
-    toast('已開啟：' + n.data.n);
-  } catch (e) { toast(e.message, true); }
+    toast('已開啟：' + n.data.n, 'ok');
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    const el2 = state.elById.get(n.data.i); // 期間可能重畫過，重新取一次
+    if (el2) el2.classList.remove('opening');
+  }
 }
 
 /** 在檔案總管中反白顯示（合併節點沒有單一檔案，改開所在的資料夾） */
@@ -123,17 +149,22 @@ export async function revealNode(n) {
   if (!n || !state.data) return;
   try {
     await api('reveal', { seq: state.data.seq, id: n.data.i });
-    toast(n.data.k === KIND.MERGED ? '已開啟所在的資料夾' : '已在檔案總管中顯示：' + displayName(n));
+    toast(n.data.k === KIND.MERGED ? '已開啟所在的資料夾' : '已在檔案總管中顯示：' + displayName(n), 'ok');
   } catch (e) { toast(e.message, true); }
 }
 
 /** 略過／未展開／收合的資料夾：確認後以它為根目錄重新掃描 */
-function rescanHere(n) {
+async function rescanHere(n) {
   const k = n.data.k;
   const reason = k === KIND.SKIPPED ? '在略過清單中，沒有掃描'
     : k === KIND.LIMIT ? '已達掃描深度上限，沒有展開'
     : '因為項目過多而收合';
-  if (confirm(`「${n.data.n}」${reason}。\n\n要以這個資料夾為根目錄重新掃描嗎？`)) {
+  const yes = await askConfirm({
+    title: `要以「${n.data.n}」重新掃描嗎？`,
+    message: `這個資料夾${reason}。重新掃描後，圖會改成以它為根目錄。`,
+    ok: '重新掃描',
+  });
+  if (yes) {
     const p = pathOf(n);
     $('#inPath').value = p;
     startScan(p);
@@ -154,7 +185,7 @@ async function copyPath() {
     document.execCommand('copy');
     ta.remove();
   }
-  toast('已複製路徑：' + cardPath);
+  toast('已複製路徑：' + cardPath, 'ok');
 }
 
 /** 綁定資訊卡的按鈕 */

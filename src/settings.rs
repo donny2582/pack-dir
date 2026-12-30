@@ -22,10 +22,14 @@ pub struct Settings {
     pub recent: Vec<String>,
     /// 外觀主題："light" 日間、"dark" 夜間、"system" 跟隨 Windows 的設定
     pub theme: String,
+    /// 文字大小："s" 小、"m" 標準、"l" 大、"xl" 特大、"xxl" 超大（倍率在 frontend/js/display.js）
+    pub text_size: String,
 }
 
 /// 允許的主題值
 pub const THEMES: [&str; 3] = ["light", "dark", "system"];
+/// 允許的文字大小
+pub const TEXT_SIZES: [&str; 5] = ["s", "m", "l", "xl", "xxl"];
 
 impl Default for Settings {
     fn default() -> Self {
@@ -35,6 +39,7 @@ impl Default for Settings {
             hidden: false,
             recent: Vec::new(),
             theme: "system".into(),
+            text_size: "m".into(),
         }
     }
 }
@@ -51,6 +56,9 @@ impl Settings {
         s.recent.truncate(RECENT_MAX);
         if !THEMES.contains(&s.theme.as_str()) {
             s.theme = "system".into();
+        }
+        if !TEXT_SIZES.contains(&s.text_size.as_str()) {
+            s.text_size = "m".into();
         }
         s
     }

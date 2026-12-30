@@ -2,7 +2,7 @@
 import { state, KIND } from './state.js';
 import { $, nf, fmtSize, esc, displayName, pathOf } from './util.js';
 import { extOf } from './colors.js';
-import { svg, zoomTo, zoomOut } from './viz.js';
+import { svg, zoomTo, zoomOut, ripple } from './viz.js';
 import { select, selectedNode, clearSelection, primaryAction, revealNode } from './info.js';
 
 /**
@@ -95,7 +95,8 @@ function showTip(d, child, mx, my) {
   t.innerHTML = `<div class="t">${esc(displayName(d))}</div><div class="m">${esc(meta)}</div>` +
     `<div class="p mono">${esc(pathOf(d))}</div>` +
     `<div class="h">${esc(child ? leftAction(child) : '按一下：回上一層')}<br>右鍵：${esc(right)}</div>`;
-  t.style.display = 'block';
+  t.classList.add('show'); // 第一次加上 show 時播放淡入動畫；已經顯示時只更新內容與位置
+  tipShown = true;
   // 預設放在滑鼠右下方；超出視窗時改放左邊或上面
   const pad = 14, rect = t.getBoundingClientRect();
   let x = mx + pad, y = my + pad;
@@ -105,19 +106,53 @@ function showTip(d, child, mx, my) {
   t.style.top = Math.max(4, y) + 'px';
 }
 
+/** 提示框延遲多久才出現：快速掃過一堆小圓時才不會一直閃 */
+const TIP_DELAY = 150;
+let tipFor = null;   // 提示框正在等著顯示（或正在顯示）的節點
+let tipTimer = 0;    // 延遲顯示的計時器
+let tipShown = false;
+
 /** 隱藏提示框 */
-export function hideTip() { $('#tooltip').style.display = 'none'; }
+export function hideTip() {
+  clearTimeout(tipTimer);
+  tipFor = null;
+  tipShown = false;
+  $('#tooltip').classList.remove('show');
+}
 
 let rafPending = false; // 已經排了下一個畫面更新（滑鼠移動很頻繁，每個畫面只處理一次）
-/** 依最後的滑鼠位置更新白框／藍框與提示框 */
+/** 依最後的滑鼠位置更新白框／藍框、游標與提示框 */
 export function updateHover() {
   rafPending = false;
   const m = state.lastMouse;
   if (!m || !state.root || state.animating || state.screen !== 'viz') { hideTip(); return; }
   const { deep, child } = hitTest(m.px, m.py);
   setHover(deep, child);
-  svg.style('cursor', child ? 'pointer' : (state.focus && state.focus.parent ? 'zoom-out' : 'default'));
-  if (deep) showTip(deep, child, m.mx, m.my); else hideTip();
+  // 游標：資料夾「放大鏡＋」（會進入）、其他「手形」（會選取）、背景「放大鏡－」（回上一層）
+  svg.style('cursor', child ? (zoomable(child) ? 'zoom-in' : 'pointer')
+    : (state.focus && state.focus.parent ? 'zoom-out' : 'default'));
+  if (!deep) { hideTip(); return; }
+  if (deep !== tipFor) {
+    // 指到新的圓：先藏起來，停留一下才顯示
+    hideTip();
+    tipFor = deep;
+    tipTimer = setTimeout(() => {
+      const lm = state.lastMouse;
+      if (tipFor === deep && lm) showTip(deep, child, lm.mx, lm.my);
+    }, TIP_DELAY);
+  } else if (tipShown) {
+    showTip(deep, child, m.mx, m.my); // 同一顆圓：只跟著滑鼠移動
+  }
+}
+
+// ───────── 按壓的回饋 ─────────
+
+let pressedEl = null; // 目前按下去、微縮中的 <circle>
+
+/** 放開滑鼠（或移出圖外）：圓圈彈回原本的大小 */
+function release() {
+  if (pressedEl) pressedEl.classList.remove('pressed');
+  pressedEl = null;
 }
 
 // ───────── 點擊動作 ─────────
@@ -145,12 +180,22 @@ export function initInteractions() {
     trackMouse(ev);
     if (!rafPending) { rafPending = true; requestAnimationFrame(updateHover); }
   });
-  svg.on('mouseleave', () => { state.lastMouse = null; setHover(null, null); hideTip(); });
+  svg.on('mouseleave', () => { state.lastMouse = null; setHover(null, null); hideTip(); release(); });
+  // 按下去：左鍵會作用的那顆圓微縮；放開時彈回
+  svg.on('mousedown', ev => {
+    if (ev.button !== 0 || !state.root || state.screen !== 'viz' || state.animating) return;
+    const m = trackMouse(ev);
+    const { child } = hitTest(m.px, m.py);
+    const el = child && state.elById.get(child.data.i);
+    if (el) { pressedEl = el; el.classList.add('pressed'); }
+  });
+  addEventListener('mouseup', release);
   svg.on('click', ev => {
     // 縮放動畫期間不理會（連按兩下資料夾時，第二下才不會落在動畫中的畫面上）
     if (!state.root || state.screen !== 'viz' || state.animating) return;
     const m = trackMouse(ev);
     const { child } = hitTest(m.px, m.py);
+    ripple(m.px, m.py); // 點擊處擴散漣漪
     if (child) clickNode(child);
     else if (selectedNode()) clearSelection(); // 點空白處：先取消選取，再點一次才回上一層
     else zoomOut();

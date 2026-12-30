@@ -131,7 +131,8 @@ frontend/
   js/search.js     搜尋框、結果對話框、定位標示
   js/version.js    版本視窗：更新或退回舊版
   js/info.js       按一下選取、資訊卡（開啟／在檔案總管中顯示／複製路徑）
-  js/theme.js      外觀主題：日間、夜間、跟隨系統
+  js/display.js    「Aa」顯示設定：外觀主題、文字大小
+  js/dialog.js     確認框（取代瀏覽器的 confirm()）
 assets/
   d3.v7.min.js     D3.js（下載）
   icon-source.webp 圖示原圖
@@ -172,20 +173,24 @@ cargo build --release
 | 操作 | 效果 |
 |---|---|
 | 右上角「換資料夾」 | 回到設定畫面，可直接輸入或貼上路徑；「瀏覽…」對話框的路徑列也能輸入 |
-| 滑鼠停在圓上 | 顯示名稱、大小、完整路徑 |
-| 左鍵按一下資料夾 | 放大進入 |
+| 滑鼠停在圓上 | 停留約 0.15 秒後淡入提示框：名稱、大小、完整路徑；圓圈稍微變亮。游標：資料夾是「放大鏡＋」（會進入）、檔案是手形（會選取）、背景是「放大鏡－」（回上一層） |
+| 左鍵按一下資料夾 | 放大進入（點擊處會擴散一圈圈漣漪；按下去時圓圈微縮、放開彈回） |
 | 左鍵按一下檔案 | 選取它（藍色粗框），右上方顯示資訊卡：路徑、大小、修改日期，以及「開啟／在檔案總管中顯示／複製路徑」 |
-| 左鍵按兩下檔案（或選取後按 Enter） | 用 Windows 預設程式開啟（`.exe` `.bat` `.py` `.js` 等可能直接執行的類型會先確認） |
+| 左鍵按兩下檔案（或選取後按 Enter） | 用 Windows 預設程式開啟（`.exe` `.bat` `.py` `.js` 等可能直接執行的類型會先跳出確認框，預設焦點在「取消」）；等待程式打開時圓圈外框一明一暗 |
 | 左鍵按兩下灰色圓（略過／未展開／收合） | 以它為根目錄重新掃描（按一下只會選取） |
 | 右鍵點任何圓 | 開啟檔案總管並反白選取 |
 | Esc | 有選取時先取消選取，再按一次才回上一層 |
 | 點背景、Backspace | 回上一層（有選取時，點背景先取消選取） |
 | 路徑列的「…」 | 路徑太長時中間的層級會摺疊起來，按「…」列出被摺疊的層級，點一下跳到那一層 |
-| 右上角的 ◐／☀／☾ | 外觀：日間、夜間、跟隨系統（跟隨 Windows 的深淺色設定，切換時立刻跟著變）；選擇會記在設定檔 |
+| 右上角的「Aa」 | 顯示設定：上半部是外觀（日間、夜間、跟隨系統；跟隨 Windows 的深淺色設定，切換時立刻跟著變），下半部是文字大小（小 90%、標準 100%、大 115%、特大 130%、超大 150%，圖上的標籤也跟著放大），附預覽與「還原預設」；選擇會記在設定檔 |
+| Ctrl＋＝／Ctrl＋－／Ctrl＋0 | 放大一段／縮小一段／還原標準文字大小（取代瀏覽器的縮放：瀏覽器的縮放每次啟動都會重設） |
 | 上方搜尋框輸入後按 Enter 或「查詢」（Ctrl+F 移到搜尋框） | 在目前放大的資料夾中模糊搜尋，跳出結果視窗確認是哪一個（見[模糊搜尋](#search)） |
 | 點右上角的版本號與作者 | 開啟版本視窗：檢查 GitHub 上的版本、更新或退回舊版（見[下載、更新與退版](#download)） |
 
-- 設定（深度、略過清單、最近使用、外觀主題）存在 `%APPDATA%\CircleViz\settings.json`，每次存檔都會先讀最新內容，同時開好幾個視窗也不會互相覆蓋。
+- 設定（深度、略過清單、最近使用、外觀主題、文字大小）存在 `%APPDATA%\CircleViz\settings.json`，每次存檔都會先讀最新內容，同時開好幾個視窗也不會互相覆蓋。
+- 掃描時顯示水流環：外圈的水流一直轉、中間的漣漪往外擴散，下方是已掃描的項目數、已用時間與每秒掃描數；重新掃描同一個資料夾時，用上次的項目數估計進度（中間顯示百分比，下方是剩餘時間）。
+- 提示訊息從畫面下方滑上來，分成成功（✓）、錯誤（✕）、一般（ℹ）三種，越長的訊息停留越久，也可以按 ✕ 關閉；對話框淡入並從 96% 放大到 100%。
+- Windows 的「動畫效果」關閉時（設定 → 協助工具 → 視覺效果），所有動畫都會停用，縮放直接跳到目標。
 - 關閉分頁約 5 秒後程式自動結束；分頁閒置超過 150 秒沒有回應，或啟動後 90 秒都沒有頁面連進來，也會自動結束。
 
 ### <a id="search"></a>模糊搜尋
@@ -362,6 +367,7 @@ circle_viz.exe [路徑]
 | `hidden` | `bool` | 是否包含隱藏與系統檔 |
 | `recent` | `Vec<String>` | 最近使用的路徑，最多 8 筆（`RECENT_MAX`） |
 | `theme` | `String` | 外觀主題：`light`、`dark`、`system`（預設；其他值讀取時改回 `system`） |
+| `text_size` | `String` | 文字大小：`s`、`m`（預設）、`l`、`xl`、`xxl`（倍率見 `display.js`；其他值讀取時改回 `m`） |
 
 | 函式 | 功能 |
 |---|---|
@@ -639,7 +645,7 @@ Query
 | `net::get(url, accept, max)` | WinHTTP 的 HTTPS GET：自動套用系統 Proxy 設定、跟隨轉址、逾時、大小上限；常見錯誤碼轉成中文說明 |
 | `net::sha256_hex(data)` | 用 Windows CNG 的 `BCryptHash` 計算 SHA-256 |
 
-前端是 `frontend/js/version.js`：點右上角的版本號開啟視窗 → 檢查 → 每一版有「在 GitHub 查看」連結與「更新到這版／退回這版」按鈕 → `confirm()` 確認 → 安裝 → 「立即重新啟動」。
+前端是 `frontend/js/version.js`：點右上角的版本號開啟視窗 → 檢查 → 每一版有「在 GitHub 查看」連結與「更新到這版／退回這版」按鈕 → 確認框（`dialog.js`）→ 安裝 → 「立即重新啟動」。
 
 #### <a id="be-tools"></a>2.16 `tools/update.ps1`、`tools/build-release.ps1`：更新與發佈
 
@@ -673,7 +679,7 @@ Query
 | `/api/open` | POST | `{seq, id}` | 用預設程式開啟節點 |
 | `/api/reveal` | POST | `{seq, id}` | 在檔案總管中反白；合併節點改開所在資料夾 |
 | `/api/info` | POST | `{seq, id}` | 資訊卡用：`{path, exists, mtime, merged}`；`mtime` 是 1970 年起的毫秒數（掃描結果沒有存修改日期，點選時才查） |
-| `/api/theme` | POST | `{theme}`（`light`／`dark`／`system`） | 記住外觀主題 |
+| `/api/display` | POST | `{theme?, textSize?}`（`light`／`dark`／`system`；`s`／`m`／`l`／`xl`／`xxl`） | 記住外觀主題與文字大小（只改有給的欄位） |
 | `/api/releases` | POST | `{}` | 連到 GitHub 取得版本清單：`current` `repo` `releasesPage` `exe` `releases[{tag,date,pre,notes,page,size,installable,cmp}]`；連不上時 502 |
 | `/api/update` | POST | `{tag}` | 下載、驗證並安裝該版本（更新或退版）；失敗時 502 |
 | `/api/restart` | POST | `{}` | 以新安裝的版本重新啟動，接著目前的程式結束 |
@@ -736,7 +742,7 @@ Query
 欄位說明見〈[settings.rs](#be-settings)〉。
 
 ```json
-{ "depth": 6, "excludes": [".git", "node_modules"], "hidden": false, "recent": ["C:\\專案"] }
+`{ "depth": 6, "excludes": [".git", "node_modules"], "hidden": false, "recent": ["C:\\專案"], "theme": "system", "text_size": "m" }
 ```
 
 #### <a id="fmt-search"></a>4.4 搜尋結果（`/api/search`）
@@ -802,25 +808,28 @@ Query
 | `lastMouse` | `{px, py, mx, my}`：SVG 座標與視窗座標 |
 | `markId` | 搜尋定位、用黃框標示的節點 ID |
 | `selId` | 按一下選取、資訊卡顯示的節點 ID |
+| `fontScale` | 文字大小的倍率（圖上標籤的字級與顯示門檻跟著放大） |
 
 #### <a id="fe-modules"></a>5.2 各模組的函式
 
 | 模組 | 函式 | 功能 |
 |---|---|---|
 | `main.js` | `boot()` | 取得 `/api/init`，決定顯示設定畫面或進度畫面 |
-| | 鍵盤事件 | 依序交給資料夾瀏覽器 → 搜尋結果視窗 → Ctrl+F → Esc／Backspace 回上一層 |
+| | 鍵盤事件 | 依序交給確認框 → Ctrl＋＝／－／0（文字大小）→ 小選單 → 資料夾瀏覽器 → 版本視窗 → 搜尋結果視窗 → Ctrl+F → Esc／Backspace 回上一層 |
 | `util.js` | `$` `nf` `fmtSize` `esc` `tail` | DOM 選取、數字格式、大小換算、HTML 跳脫、只保留結尾 |
 | | `api(name, body)` | 呼叫 `/api/name`；body 為 `undefined` 時用 GET，失敗時丟出帶後端訊息的 Error |
-| | `toast(msg, isErr)` | 畫面下方的短暫提示 |
+| | `toast(msg, kind)` `hideToast()` | 畫面下方的提示：`'ok'` 成功、`'err'`（或 `true`）錯誤、其他是一般訊息；停留時間依長度 |
+| | `reduceMotion()` | Windows 是否關閉了動畫效果（漣漪等裝飾動畫就不播放） |
 | | `displayName(d)` `pathOf(d)` | 節點的顯示名稱、完整路徑 |
 | `colors.js` | `EXT_COLORS` `colorFor(ext)` | 副檔名配色；不在清單的副檔名用雜湊產生固定顏色 |
 | | `RISKY` `extOf(name)` | 開啟前要確認的副檔名、取出小寫副檔名 |
 | `lifecycle.js` | `startLifecycle()` | 每 5 秒心跳；`beforeunload`／`pagehide` 送出 shutdown；切回分頁時立刻心跳 |
-| | `markDead(msg)` | 心跳連續失敗兩次時顯示「程式已經結束」的橫幅 |
+| | `markDead(msg, info)` | 心跳連續失敗兩次時顯示「程式已經結束」的橫幅；`info` 時用一般訊息的顏色（例如更新後重新啟動） |
 | `setup.js` | `showScreen(name)` | 切換設定畫面、進度畫面、圖表 |
 | | `fillSetup()` `renderRecent()` `gatherOptions()` | 填入與讀取設定畫面的欄位 |
 | | `startScan(path)` | `POST /api/scan`，切到進度畫面 |
 | | `pollProgress()` | 輪詢進度；完成後檢查 `seq` 並 `loadData()` |
+| | `showScanStats(count)` | 進度畫面的已用時間、每秒掃描數；重新掃描同一個資料夾時顯示預估百分比與剩餘時間 |
 | `browser.js` | `openDir(path)` `showBrowser()` `closeBrowser()` | 「瀏覽…」對話框：列出子資料夾，路徑列可以直接輸入 |
 | `viz.js` | `buildHierarchy()` | 依模式計算每個節點的值，`d3.pack` 算出位置與半徑；間距依節點大小等比例縮放 |
 | | `loadData(data)` `setMode(m)` | 載入新結果／切換依大小、依檔案數（保留焦點） |
@@ -829,16 +838,21 @@ Query
 | | `zoomTo(target)` `zoomOut()` | 縮放動畫：先同時畫新舊兩組節點，動畫期間只改群組 transform，結束後重畫 |
 | | `drawLabels()` `drawMarker()` | 資料夾名稱沿圓的上緣（和外層標籤太近時略過）、檔案名稱置中（放不下時略過）；搜尋標示的黃框與動畫 |
 | | `setMark(id)` | 設定或取消搜尋標示 |
+| | `ripple(px, py)` | 點擊處的小水滴＋三圈同心漣漪（`g.ripples`，約 0.9 秒後移除） |
 | `interact.js` | `hitTest(px, py)` | 自己計算座標底下的節點：`deep` 是最深的（提示框與右鍵用），`child` 是焦點的直接子項（左鍵用） |
-| | `updateHover()` `showTip()` `setHover()` | 白框、藍框與提示框 |
+| | `updateHover()` `showTip()` `setHover()` | 白框、藍框、游標與提示框（停留 150 ms 才顯示） |
+| | mousedown／mouseup | 按壓回饋：左鍵會作用的圓微縮、放開彈回 |
 | | `clickNode(n)` | 左鍵按一下：有內容的資料夾放大進入，其他（檔案、空資料夾、合併、略過、收合）選取並顯示資訊卡 |
 | | click／dblclick 事件 | 按兩下呼叫 `primaryAction()`；縮放動畫期間的點擊不理會；點背景時有選取就先取消選取 |
 | `info.js` | `select(n)` `clearSelection()` `selectedNode()` | 選取（藍色粗框）與取消選取、顯示或關閉資訊卡 |
 | | `showCard(n)` `loadInfo(n)` | 填入資訊卡；向 `/api/info` 查詢完整路徑與修改日期 |
 | | `primaryAction(n)` | 按兩下／Enter／資訊卡主要按鈕：檔案開啟、空資料夾用檔案總管開啟、合併節點開啟所在資料夾、略過／收合的資料夾確認後重新掃描 |
-| | `openNode(n)` `revealNode(n)` | 用預設程式開啟（危險類型先確認）；在檔案總管中顯示（右鍵也用這個） |
-| `theme.js` | `setTheme(mode, save)` | 切換 `<html data-theme>`；跟隨系統時依 `prefers-color-scheme`，Windows 切換深淺色時立刻跟著變；`save` 時存到 `/api/theme` |
-| | `initTheme()` `measureCorner()` | 主題按鈕與選單；量右上角區塊的寬度，讓工具列右邊留出空間 |
+| | `openNode(n)` `revealNode(n)` | 用預設程式開啟（危險類型先跳確認框；等待時圓圈加上 `opening`）；在檔案總管中顯示（右鍵也用這個） |
+| `display.js` | `setTheme(mode, save)` | 切換 `<html data-theme>`；跟隨系統時依 `prefers-color-scheme`，Windows 切換深淺色時立刻跟著變；`save` 時存到 `/api/display` |
+| | `setTextSize(key, save)` `stepTextSize(d)` | 設定 CSS 變數 `--fs`（文字倍率）並發出 `textsizechange` 讓圖表重排標籤；快速鍵用 `stepTextSize` |
+| | `initDisplay()` `measureCorner()` | 「Aa」按鈕與選單；量右上角區塊的寬度，讓工具列右邊留出空間 |
+| `dialog.js` | `askConfirm(opts)` | 確認框，回傳 `Promise<boolean>`；可設定標題、內容、按鈕文字、紅色按鈕、預設焦點在「取消」 |
+| | `isConfirmOpen()` `confirmKey(e)` | 給 `main.js` 的鍵盤處理：Esc 取消 |
 | `chrome.js` | `updateChrome()` | 上方路徑列、左下統計 |
 | | `renderCrumbs()` | 路徑列：放不下時從根目錄之後開始把中間的層級摺疊成「…」，按「…」列出被摺疊的層級；視窗大小改變時重新計算 |
 | | `updateLegend()` | 右下副檔名圖例（目前焦點底下，前 12 名） |
@@ -852,15 +866,16 @@ Query
 #### <a id="fe-layers"></a>5.3 畫面圖層
 
 - `#app`（最底層）：`#topbar`（路徑列、模式切換、搜尋框、按鈕）與 `#viz`。
-  - `#viz` 裡的 `<svg>` 有兩個群組：`g.circles` 放圓圈，`g.labels` 放文字與搜尋標示。
+  - `#viz` 裡的 `<svg>` 有三個群組：`g.circles` 放圓圈，`g.labels` 放文字與搜尋標示，`g.ripples` 放點擊的漣漪。
   - `#viz` 另外還有左下統計 `#stats` 與右下圖例 `#legend`。
 - `#setup`、`#scanning`：蓋在圖表上的全螢幕畫面。
-- `#browser`、`#searchDlg`、`#verDlg`：對話框（`.modal`）。
-- `#corner`：固定在畫面右上角的主題按鈕 `#themeBtn` 與版本號／作者 `#about`（按一下開啟版本視窗）；圖表畫面時落在工具列右端（工具列右邊用 `--corner-w` 留出空間），設定與掃描畫面時也看得到。
+- `#browser`、`#searchDlg`、`#verDlg`、`#confirmDlg`：對話框（`.modal`，加上 `.show` 時淡入）。
+- `#corner`：固定在畫面右上角的「Aa」按鈕 `#dispBtn` 與版本號／作者 `#about`（按一下開啟版本視窗）；圖表畫面時落在工具列右端（工具列右邊用 `--corner-w` 留出空間），設定與掃描畫面時也看得到。
 - `#info`：`#viz` 右上方的資訊卡（選取時才顯示）。
-- `#themeMenu`、`#crumbMenu`：主題選單與路徑列「…」的選單（`.menu`）。
+- `#dispMenu`、`#crumbMenu`：「Aa」顯示設定選單與路徑列「…」的選單（`.menu`）。
 - 配色：`style.css` 開頭的 CSS 變數，`:root[data-theme="light"]` 是日間、其他是夜間；要調整配色只改這兩組變數。
-- `#tooltip`、`#toast`、`#dead`：提示框、短暫訊息、「程式已結束」橫幅。
+- 文字大小：`--fs` 是倍率，字級用 `--f12`～`--f20`（`calc(12px * var(--fs))` 等）；動畫時間用 `--d-fast` `--d-base`。
+- `#tooltip`、`#toast`、`#dead`：提示框、提示訊息（`.ok` `.err` `.info`）、「程式已結束」橫幅。
 
 [↑ 回到目錄](#toc)
 

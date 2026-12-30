@@ -39,7 +39,8 @@ pub fn asset(path: &str) -> Option<Asset> {
         "/js/search.js" => (JS, include_str!("../frontend/js/search.js")),
         "/js/version.js" => (JS, include_str!("../frontend/js/version.js")),
         "/js/info.js" => (JS, include_str!("../frontend/js/info.js")),
-        "/js/theme.js" => (JS, include_str!("../frontend/js/theme.js")),
+        "/js/display.js" => (JS, include_str!("../frontend/js/display.js")),
+        "/js/dialog.js" => (JS, include_str!("../frontend/js/dialog.js")),
         _ => return None,
     };
     Some(Asset { content_type, body, is_html: content_type == HTML })

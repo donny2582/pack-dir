@@ -35,4 +35,5 @@ export const state = {
   lastMouse: null,                // { px, py, mx, my }
   markId: null,                   // 搜尋定位、用黃框標示的節點 ID
   selId: null,                    // 按一下選取、資訊卡顯示的節點 ID
+  fontScale: 1,                   // 文字大小的倍率（「Aa」選單；圖上的標籤也跟著放大）
 };

@@ -55,21 +55,31 @@
     </div>
   </div>
 </div>
-<!-- 右上角（固定位置）：主題切換（theme.js）、版本號與作者（按一下開啟版本視窗，version.js） -->
+<!-- 右上角（固定位置）：「Aa」顯示設定（display.js）、版本號與作者（按一下開啟版本視窗，version.js） -->
 <div id="corner">
-  <button id="themeBtn" title="外觀：日間／夜間／跟隨系統">◐</button>
+  <button id="dispBtn" title="顯示設定：外觀、文字大小" aria-haspopup="dialog">Aa</button>
   <button class="about" id="about" title="版本：更新或退回舊版"><span class="av"></span><span class="aa"></span></button>
 </div>
-<!-- 主題選單與路徑列「…」展開的選單 -->
-<div id="themeMenu" class="menu" role="menu">
-  <button data-mode="light">☀ 日間</button>
-  <button data-mode="dark">☾ 夜間</button>
-  <button data-mode="system">◐ 跟隨系統</button>
+<!-- 「Aa」顯示設定選單：上半部主題，下半部文字大小 -->
+<div id="dispMenu" class="menu" role="dialog" aria-label="顯示設定">
+  <div class="dlab">外觀</div>
+  <div class="seg" id="dTheme">
+    <button data-theme="light">☀ 日間</button><button data-theme="dark">☾ 夜間</button><button data-theme="system">◐ 系統</button>
+  </div>
+  <div class="dlab">文字大小</div>
+  <div class="seg" id="dSize">
+    <button data-size="s">小</button><button data-size="m">標準</button><button data-size="l">大</button><button data-size="xl">特大</button><button data-size="xxl">超大</button>
+  </div>
+  <div class="dprev"><b>範例檔案.csv</b><span>.csv 檔案 · 39.1 KB · 2026/12/30 11:38</span></div>
+  <div class="dfoot"><span>Ctrl＋＝／Ctrl＋－ 也能調整</span><button id="dReset">還原預設</button></div>
 </div>
+<!-- 路徑列「…」展開的選單 -->
 <div id="crumbMenu" class="menu" role="menu"></div>
-<!-- 滑鼠提示框（interact.js）與畫面下方的短暫訊息（util.js 的 toast） -->
+<!-- 滑鼠提示框（interact.js）與畫面下方的提示訊息（util.js 的 toast） -->
 <div id="tooltip"></div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite">
+  <span class="ticon" aria-hidden="true"></span><span class="tmsg"></span><button class="tclose" aria-label="關閉訊息">✕</button>
+</div>
 
 <!-- 設定畫面（setup.js）：一開始就顯示，選好資料夾與選項後開始掃描 -->
 <section id="setup" class="screen show">
@@ -100,11 +110,21 @@
   </div>
 </section>
 
-<!-- 掃描進度畫面（setup.js 的 pollProgress 每 250 ms 更新） -->
+<!-- 掃描進度畫面（setup.js 的 pollProgress 每 250 ms 更新）：水流環＋中間的漣漪；重新掃描時中間顯示預估進度 -->
 <section id="scanning" class="screen">
   <div class="card center">
-    <div class="spinner"></div>
+    <svg class="flow" viewBox="0 0 160 160" aria-hidden="true">
+      <circle class="track" cx="80" cy="80" r="50"/>
+      <circle class="stream" cx="80" cy="80" r="50"/>
+      <circle class="stream2" cx="80" cy="80" r="50"/>
+      <g class="drops"><circle cx="80" cy="22" r="3.5"/><circle cx="130" cy="58" r="2.5"/></g>
+      <circle class="rip" cx="80" cy="80" r="32"/>
+      <circle class="rip d2" cx="80" cy="80" r="32"/>
+      <circle class="rip d3" cx="80" cy="80" r="32"/>
+      <text id="scanPct" x="80" y="86" text-anchor="middle"></text>
+    </svg>
     <div id="scanCount">正在掃描…</div>
+    <div id="scanStats"></div>
     <div id="scanCur" class="mono"></div>
     <div id="scanWarn" class="warn"></div>
     <button id="btnCancel">取消</button>
@@ -162,6 +182,18 @@
       <button id="vClose" class="ghost">關閉</button>
       <button id="vRestart" class="primary" style="display:none">立即重新啟動</button>
       <button id="vCheck" class="primary">檢查 GitHub 上的版本</button>
+    </div>
+  </div>
+</div>
+
+<!-- 確認框（dialog.js）：取代瀏覽器內建的 confirm()，樣式跟著日間／夜間主題 -->
+<div id="confirmDlg" class="modal">
+  <div class="card cdlg" role="alertdialog" aria-labelledby="cTitle" aria-describedby="cMsg">
+    <p class="ctitle" id="cTitle"></p>
+    <p class="cmsg" id="cMsg"></p>
+    <div class="row end">
+      <button id="cCancel" class="ghost">取消</button>
+      <button id="cOk" class="primary">確定</button>
     </div>
   </div>
 </div>
