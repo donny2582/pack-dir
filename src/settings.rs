@@ -20,7 +20,12 @@ pub struct Settings {
     pub hidden: bool,
     /// 最近使用的資料夾，最新的在最前面
     pub recent: Vec<String>,
+    /// 外觀主題："light" 日間、"dark" 夜間、"system" 跟隨 Windows 的設定
+    pub theme: String,
 }
+
+/// 允許的主題值
+pub const THEMES: [&str; 3] = ["light", "dark", "system"];
 
 impl Default for Settings {
     fn default() -> Self {
@@ -29,6 +34,7 @@ impl Default for Settings {
             excludes: DEFAULT_EXCLUDES.iter().map(|s| s.to_string()).collect(),
             hidden: false,
             recent: Vec::new(),
+            theme: "system".into(),
         }
     }
 }
@@ -43,6 +49,9 @@ impl Settings {
         s.depth = s.depth.clamp(1, MAX_DEPTH);
         s.excludes = clean_excludes(std::mem::take(&mut s.excludes));
         s.recent.truncate(RECENT_MAX);
+        if !THEMES.contains(&s.theme.as_str()) {
+            s.theme = "system".into();
+        }
         s
     }
 

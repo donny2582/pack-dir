@@ -37,7 +37,7 @@ Windows 專用、離線運作的單檔工具（約 1 MB）。以 D3.js Circle Pa
 
 **更新或退回舊版（程式內，v0.2.0 起）**：
 
-1. 點畫面右上角的「author: XiangYun · v0.2.0」，開啟版本視窗。
+1. 點畫面右上角的版本號（下面一行是「author: XiangYun」），開啟版本視窗。
 2. 按「檢查 GitHub 上的版本」，列出 GitHub 上的所有版本（最新的在最上面，目前使用的版本會標示出來）。
 3. 比目前新的版本按「更新到這版」，比較舊的按「退回這版」；確認後會下載、驗證 SHA-256，並取代目前的 exe。
    想先看某一版改了什麼，按「在 GitHub 查看」；視窗上方也有「在 GitHub 上查看所有版本」的連結。
@@ -130,6 +130,8 @@ frontend/
   js/chrome.js     路徑列、統計、圖例
   js/search.js     搜尋框、結果對話框、定位標示
   js/version.js    版本視窗：更新或退回舊版
+  js/info.js       按一下選取、資訊卡（開啟／在檔案總管中顯示／複製路徑）
+  js/theme.js      外觀主題：日間、夜間、跟隨系統
 assets/
   d3.v7.min.js     D3.js（下載）
   icon-source.webp 圖示原圖
@@ -171,15 +173,19 @@ cargo build --release
 |---|---|
 | 右上角「換資料夾」 | 回到設定畫面，可直接輸入或貼上路徑；「瀏覽…」對話框的路徑列也能輸入 |
 | 滑鼠停在圓上 | 顯示名稱、大小、完整路徑 |
-| 左鍵點資料夾 | 放大進入 |
-| 左鍵點檔案 | 用 Windows 預設程式開啟（`.exe` `.bat` `.py` `.js` 等可能直接執行的類型會先確認） |
-| 左鍵點灰色圓（略過／未展開／收合） | 以它為根目錄重新掃描 |
+| 左鍵按一下資料夾 | 放大進入 |
+| 左鍵按一下檔案 | 選取它（藍色粗框），右上方顯示資訊卡：路徑、大小、修改日期，以及「開啟／在檔案總管中顯示／複製路徑」 |
+| 左鍵按兩下檔案（或選取後按 Enter） | 用 Windows 預設程式開啟（`.exe` `.bat` `.py` `.js` 等可能直接執行的類型會先確認） |
+| 左鍵按兩下灰色圓（略過／未展開／收合） | 以它為根目錄重新掃描（按一下只會選取） |
 | 右鍵點任何圓 | 開啟檔案總管並反白選取 |
-| 點背景、Esc、Backspace | 回上一層 |
+| Esc | 有選取時先取消選取，再按一次才回上一層 |
+| 點背景、Backspace | 回上一層（有選取時，點背景先取消選取） |
+| 路徑列的「…」 | 路徑太長時中間的層級會摺疊起來，按「…」列出被摺疊的層級，點一下跳到那一層 |
+| 右上角的 ◐／☀／☾ | 外觀：日間、夜間、跟隨系統（跟隨 Windows 的深淺色設定，切換時立刻跟著變）；選擇會記在設定檔 |
 | 上方搜尋框輸入後按 Enter 或「查詢」（Ctrl+F 移到搜尋框） | 在目前放大的資料夾中模糊搜尋，跳出結果視窗確認是哪一個（見[模糊搜尋](#search)） |
-| 點右上角「author · 版本號」 | 開啟版本視窗：檢查 GitHub 上的版本、更新或退回舊版（見[下載、更新與退版](#download)） |
+| 點右上角的版本號與作者 | 開啟版本視窗：檢查 GitHub 上的版本、更新或退回舊版（見[下載、更新與退版](#download)） |
 
-- 設定（深度、略過清單、最近使用）存在 `%APPDATA%\CircleViz\settings.json`，每次存檔都會先讀最新內容，同時開好幾個視窗也不會互相覆蓋。
+- 設定（深度、略過清單、最近使用、外觀主題）存在 `%APPDATA%\CircleViz\settings.json`，每次存檔都會先讀最新內容，同時開好幾個視窗也不會互相覆蓋。
 - 關閉分頁約 5 秒後程式自動結束；分頁閒置超過 150 秒沒有回應，或啟動後 90 秒都沒有頁面連進來，也會自動結束。
 
 ### <a id="search"></a>模糊搜尋
@@ -235,7 +241,7 @@ Windows 11 的新式右鍵選單不會顯示這類項目，請在「顯示其他
 |---|---|
 | exe 的檔案資訊 | 在 `circle_viz.exe` 上按右鍵 →「內容」→「詳細資料」：檔案版本、產品版本、產品名稱 |
 | 命令列 | `circle_viz.exe --version` |
-| 畫面 | 右上角「author: XiangYun · v0.2.0」（作者來自 `Cargo.toml` 的 `authors`；按一下開啟版本視窗）；滑鼠停在左上角「圓圈架構圖」上 |
+| 畫面 | 右上角兩行：上面是版本號、下面是「author: XiangYun」（作者來自 `Cargo.toml` 的 `authors`；按一下開啟版本視窗）；滑鼠停在左上角「圓圈架構圖」上 |
 | API | `/api/init` 回應的 `version`、`author` 欄位 |
 
 發佈新版本的步驟（需要已登入的 [GitHub CLI](https://cli.github.com/)）：
@@ -355,6 +361,7 @@ circle_viz.exe [路徑]
 | `excludes` | `Vec<String>` | 略過的資料夾名稱（不分大小寫） |
 | `hidden` | `bool` | 是否包含隱藏與系統檔 |
 | `recent` | `Vec<String>` | 最近使用的路徑，最多 8 筆（`RECENT_MAX`） |
+| `theme` | `String` | 外觀主題：`light`、`dark`、`system`（預設；其他值讀取時改回 `system`） |
 
 | 函式 | 功能 |
 |---|---|
@@ -665,6 +672,8 @@ Query
 | `/api/search` | POST | `{seq, q, scope}`（scope 0 = 整個掃描範圍；q 最多 100 字） | 搜尋結果（[第 4.4 節](#fmt-search)） |
 | `/api/open` | POST | `{seq, id}` | 用預設程式開啟節點 |
 | `/api/reveal` | POST | `{seq, id}` | 在檔案總管中反白；合併節點改開所在資料夾 |
+| `/api/info` | POST | `{seq, id}` | 資訊卡用：`{path, exists, mtime, merged}`；`mtime` 是 1970 年起的毫秒數（掃描結果沒有存修改日期，點選時才查） |
+| `/api/theme` | POST | `{theme}`（`light`／`dark`／`system`） | 記住外觀主題 |
 | `/api/releases` | POST | `{}` | 連到 GitHub 取得版本清單：`current` `repo` `releasesPage` `exe` `releases[{tag,date,pre,notes,page,size,installable,cmp}]`；連不上時 502 |
 | `/api/update` | POST | `{tag}` | 下載、驗證並安裝該版本（更新或退版）；失敗時 502 |
 | `/api/restart` | POST | `{}` | 以新安裝的版本重新啟動，接著目前的程式結束 |
@@ -792,6 +801,7 @@ Query
 | `hoverNode` `targetNode` | 滑鼠指到的節點（白框）、左鍵會作用的節點（藍框） |
 | `lastMouse` | `{px, py, mx, my}`：SVG 座標與視窗座標 |
 | `markId` | 搜尋定位、用黃框標示的節點 ID |
+| `selId` | 按一下選取、資訊卡顯示的節點 ID |
 
 #### <a id="fe-modules"></a>5.2 各模組的函式
 
@@ -821,9 +831,16 @@ Query
 | | `setMark(id)` | 設定或取消搜尋標示 |
 | `interact.js` | `hitTest(px, py)` | 自己計算座標底下的節點：`deep` 是最深的（提示框與右鍵用），`child` 是焦點的直接子項（左鍵用） |
 | | `updateHover()` `showTip()` `setHover()` | 白框、藍框與提示框 |
-| | `activate(n)` | 左鍵：資料夾放大、檔案開啟（危險類型先確認）、合併節點顯示說明、略過／未展開／收合的資料夾詢問是否以它重新掃描 |
-| | `revealNode(n)` | 右鍵：在檔案總管中顯示 |
+| | `clickNode(n)` | 左鍵按一下：有內容的資料夾放大進入，其他（檔案、空資料夾、合併、略過、收合）選取並顯示資訊卡 |
+| | click／dblclick 事件 | 按兩下呼叫 `primaryAction()`；縮放動畫期間的點擊不理會；點背景時有選取就先取消選取 |
+| `info.js` | `select(n)` `clearSelection()` `selectedNode()` | 選取（藍色粗框）與取消選取、顯示或關閉資訊卡 |
+| | `showCard(n)` `loadInfo(n)` | 填入資訊卡；向 `/api/info` 查詢完整路徑與修改日期 |
+| | `primaryAction(n)` | 按兩下／Enter／資訊卡主要按鈕：檔案開啟、空資料夾用檔案總管開啟、合併節點開啟所在資料夾、略過／收合的資料夾確認後重新掃描 |
+| | `openNode(n)` `revealNode(n)` | 用預設程式開啟（危險類型先確認）；在檔案總管中顯示（右鍵也用這個） |
+| `theme.js` | `setTheme(mode, save)` | 切換 `<html data-theme>`；跟隨系統時依 `prefers-color-scheme`，Windows 切換深淺色時立刻跟著變；`save` 時存到 `/api/theme` |
+| | `initTheme()` `measureCorner()` | 主題按鈕與選單；量右上角區塊的寬度，讓工具列右邊留出空間 |
 | `chrome.js` | `updateChrome()` | 上方路徑列、左下統計 |
+| | `renderCrumbs()` | 路徑列：放不下時從根目錄之後開始把中間的層級摺疊成「…」，按「…」列出被摺疊的層級；視窗大小改變時重新計算 |
 | | `updateLegend()` | 右下副檔名圖例（目前焦點底下，前 12 名） |
 | `search.js` | `runSearch(q, all)` | `POST /api/search`；範圍是目前焦點，`all` 時是整個掃描範圍 |
 | | `render()` `markName()` `select()` | 結果視窗、標示符合的字、↑↓ 選擇 |
@@ -839,7 +856,10 @@ Query
   - `#viz` 另外還有左下統計 `#stats` 與右下圖例 `#legend`。
 - `#setup`、`#scanning`：蓋在圖表上的全螢幕畫面。
 - `#browser`、`#searchDlg`、`#verDlg`：對話框（`.modal`）。
-- `#aboutBar`（工具列最右邊）與 `#aboutCorner`（設定、進度畫面的右上角）：作者與版本號，按一下開啟版本視窗。
+- `#corner`：固定在畫面右上角的主題按鈕 `#themeBtn` 與版本號／作者 `#about`（按一下開啟版本視窗）；圖表畫面時落在工具列右端（工具列右邊用 `--corner-w` 留出空間），設定與掃描畫面時也看得到。
+- `#info`：`#viz` 右上方的資訊卡（選取時才顯示）。
+- `#themeMenu`、`#crumbMenu`：主題選單與路徑列「…」的選單（`.menu`）。
+- 配色：`style.css` 開頭的 CSS 變數，`:root[data-theme="light"]` 是日間、其他是夜間；要調整配色只改這兩組變數。
 - `#tooltip`、`#toast`、`#dead`：提示框、短暫訊息、「程式已結束」橫幅。
 
 [↑ 回到目錄](#toc)

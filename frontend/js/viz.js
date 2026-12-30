@@ -2,8 +2,9 @@
 import { state, KIND, LAYOUT, MIN_R, MAX_VISIBLE, EXTRA_DEPTH } from './state.js';
 import { $, nf, fmtSize, displayName } from './util.js';
 import { colorFor, extOf } from './colors.js';
-import { updateChrome } from './chrome.js';
+import { updateChrome, renderCrumbs } from './chrome.js';
 import { setHover, hideTip, updateHover } from './interact.js';
+import { selectedNode, clearSelection } from './info.js';
 
 /** 整張圖的 <svg>（interact.js 在它上面掛滑鼠事件） */
 export const svg = d3.select('#svg');
@@ -27,6 +28,7 @@ export function onResize() {
     state.visible = computeVisible(state.focus, state.view);
     draw(state.visible, state.view);
     drawLabels();
+    renderCrumbs(); // 寬度變了，路徑列要重新決定摺疊哪些層級
   }
 }
 
@@ -66,6 +68,7 @@ export function loadData(data) {
   state.elById.clear();
   state.hoverNode = state.targetNode = null;
   state.markId = null;
+  clearSelection(); // 新的掃描結果：之前選取的項目已經不存在
   buildHierarchy();
   state.focus = state.root;
   state.view = [state.root.x, state.root.y, state.root.r * 2];
@@ -171,6 +174,7 @@ function draw(nodes, vb) {
     .attr('cy', d => (d.y - vb[1]) * k + cy)
     .attr('r', d => d.r * k)
     .classed('focus', d => d === state.focus)
+    .classed('selected', d => d.data.i === state.selId)
     .each(function (d) { elById.set(d.data.i, this); });
   state.baseView = vb.slice();
   gC.attr('transform', null);
@@ -195,6 +199,9 @@ export function zoomTo(target) {
   // 進入不包含標示項目的資料夾時取消標示（往上層退時保留，看得出它在哪裡）
   const mark = markNode();
   if (mark && !isUnder(mark, target)) state.markId = null;
+  // 選取的項目也一樣：不在新的資料夾裡就取消選取、關閉資訊卡
+  const sel = selectedNode();
+  if (sel && !isUnder(sel, target)) clearSelection();
   const v1 = [target.x, target.y, target.r * 2];
   const next = computeVisible(target, v1);
   // 動畫期間同時畫出新舊兩組節點，結束後只保留新的

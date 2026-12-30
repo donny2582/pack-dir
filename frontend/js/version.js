@@ -141,8 +141,7 @@ async function restart() {
 
 /** 綁定右上角的版本號與視窗裡的按鈕 */
 export function initVersion() {
-  $('#aboutBar').onclick = openVersion;
-  $('#aboutCorner').onclick = openVersion;
+  $('#about').onclick = openVersion;
   $('#vClose').onclick = closeVersion;
   $('#vCheck').onclick = check;
   $('#vRestart').onclick = restart;

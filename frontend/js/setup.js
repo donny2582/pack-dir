@@ -3,6 +3,7 @@ import { state } from './state.js';
 import { $, api, nf, tail } from './util.js';
 import { loadData } from './viz.js';
 import { hideTip } from './interact.js';
+import { setTheme, measureCorner } from './theme.js';
 
 /** 切換畫面：'setup' | 'scanning' | 'viz'（圖表在最底層，另外兩個是蓋在上面的全螢幕層） */
 export function showScreen(name) {
@@ -18,13 +19,14 @@ export function showScreen(name) {
 export function fillSetup() {
   const init = state.init;
   const s = init.settings || {};
-  // 作者與版本號（來自 Cargo.toml）：右上角（工具列與設定畫面各一個），以及左上角品牌名稱的滑鼠提示
+  // 右上角：上面一行版本號、下面一行作者（來自 Cargo.toml）；左上角品牌名稱的滑鼠提示也顯示版本
   if (init.version) {
-    const about = (init.author ? 'author: ' + init.author + ' · ' : '') + 'v' + init.version;
-    $('#aboutBar').textContent = about;
-    $('#aboutCorner').textContent = about;
+    $('#about .av').textContent = 'v' + init.version;
+    $('#about .aa').textContent = init.author ? 'author: ' + init.author : '';
     document.querySelector('.brand').title = 'circle_viz v' + init.version;
+    measureCorner(); // 文字變了，重新量右上角的寬度
   }
+  setTheme(s.theme || 'system', false); // 套用設定檔裡記住的主題
   $('#inPath').value = init.path || '';
   $('#inDepth').value = s.depth || 6;
   $('#inDepth').max = init.maxDepth || 30;

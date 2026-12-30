@@ -28,18 +28,45 @@
     </div>
     <button id="btnRescan" title="用目前的設定重新掃描同一個資料夾">重新掃描</button>
     <button id="btnChange">換資料夾</button>
-    <!-- 作者與版本號（setup.js 的 fillSetup 依 /api/init 填入）；按一下開啟版本視窗（version.js） -->
-    <button class="about" id="aboutBar" title="版本：更新或退回舊版"></button>
   </header>
   <!-- 圖表區：圓圈畫在 svg 裡（viz.js），左下是統計、右下是副檔名圖例（chrome.js） -->
   <div id="viz">
     <svg id="svg"></svg>
     <div id="stats"></div>
     <div id="legend"></div>
+    <!-- 資訊卡（info.js）：按一下選取檔案時顯示路徑、大小、修改日期與動作按鈕 -->
+    <div id="info" role="dialog" aria-label="項目資訊">
+      <div class="ihead">
+        <span class="idot" id="iDot"></span>
+        <span class="iname" id="iName"></span>
+        <button class="iclose" id="iClose" title="取消選取（Esc）">✕</button>
+      </div>
+      <div class="imeta" id="iMeta"></div>
+      <dl>
+        <dt>路徑</dt><dd class="mono" id="iPath"></dd>
+        <dt>修改日期</dt><dd id="iMtime"></dd>
+      </dl>
+      <div class="iact">
+        <button class="primary" id="iOpen">開啟</button>
+        <button id="iReveal">在檔案總管中顯示</button>
+        <button id="iCopy">複製路徑</button>
+      </div>
+      <div class="ihint" id="iHint"></div>
+    </div>
   </div>
 </div>
-<!-- 設定畫面與掃描進度畫面蓋住工具列時，作者與版本號改顯示在畫面右上角 -->
-<button class="about" id="aboutCorner" title="版本：更新或退回舊版"></button>
+<!-- 右上角（固定位置）：主題切換（theme.js）、版本號與作者（按一下開啟版本視窗，version.js） -->
+<div id="corner">
+  <button id="themeBtn" title="外觀：日間／夜間／跟隨系統">◐</button>
+  <button class="about" id="about" title="版本：更新或退回舊版"><span class="av"></span><span class="aa"></span></button>
+</div>
+<!-- 主題選單與路徑列「…」展開的選單 -->
+<div id="themeMenu" class="menu" role="menu">
+  <button data-mode="light">☀ 日間</button>
+  <button data-mode="dark">☾ 夜間</button>
+  <button data-mode="system">◐ 跟隨系統</button>
+</div>
+<div id="crumbMenu" class="menu" role="menu"></div>
 <!-- 滑鼠提示框（interact.js）與畫面下方的短暫訊息（util.js 的 toast） -->
 <div id="tooltip"></div>
 <div id="toast"></div>

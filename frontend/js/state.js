@@ -34,4 +34,5 @@ export const state = {
   targetNode: null,               // 左鍵會作用的節點（藍框）
   lastMouse: null,                // { px, py, mx, my }
   markId: null,                   // 搜尋定位、用黃框標示的節點 ID
+  selId: null,                    // 按一下選取、資訊卡顯示的節點 ID
 };

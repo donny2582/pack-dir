@@ -12,6 +12,8 @@
 //   chrome.js    路徑列、統計、圖例
 //   search.js    模糊搜尋：搜尋框、結果對話框、定位標示
 //   version.js   版本視窗：列出 GitHub 上的版本、更新或退版
+//   info.js      按一下選取、資訊卡、開啟／在檔案總管中顯示／複製路徑
+//   theme.js     外觀主題：日間、夜間、跟隨系統
 import { state, TOKEN } from './state.js';
 import { $, api } from './util.js';
 import { startLifecycle, markDead } from './lifecycle.js';
@@ -21,14 +23,19 @@ import { initViz, onResize, zoomOut } from './viz.js';
 import { initInteractions } from './interact.js';
 import { initSearch, isSearchOpen, searchKey, focusSearch } from './search.js';
 import { initVersion, isVersionOpen, closeVersion } from './version.js';
+import { initInfo, selectedNode, clearSelection, primaryAction } from './info.js';
+import { initTheme, isThemeMenuOpen, closeThemeMenu } from './theme.js';
+import { isCrumbMenuOpen, closeCrumbMenu } from './chrome.js';
 
 // 各模組綁定自己的按鈕與事件
+initTheme();
 initSetup();
 initBrowser();
 initViz();
 initInteractions();
 initSearch();
 initVersion();
+initInfo();
 
 // 右上角「換資料夾」：回到設定畫面，路徑全選方便直接貼上新的
 $('#btnChange').onclick = () => {
@@ -41,6 +48,8 @@ $('#btnRescan').onclick = () => { if (state.data) startScan(state.data.root); };
 
 // 全域鍵盤：依序交給最上層的對話框處理，都沒開時才是圖表的快速鍵
 addEventListener('keydown', e => {
+  // 小選單（主題、路徑列的「…」）開著時，Esc 只關選單
+  if (e.key === 'Escape' && (isThemeMenuOpen() || isCrumbMenuOpen())) { closeThemeMenu(); closeCrumbMenu(); return; }
   if (isBrowserOpen()) { if (e.key === 'Escape') closeBrowser(); return; }
   if (isVersionOpen()) { if (e.key === 'Escape') closeVersion(); return; }
   if (isSearchOpen()) { searchKey(e); return; }
@@ -50,7 +59,12 @@ addEventListener('keydown', e => {
   // 正在輸入文字時，Esc／Backspace 留給輸入框自己用
   const tag = document.activeElement ? document.activeElement.tagName : '';
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-  if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); zoomOut(); }
+  const sel = selectedNode();
+  // Esc：有選取時先取消選取，再按一次才回上一層；Backspace 一律回上一層
+  if (e.key === 'Escape' && sel) { e.preventDefault(); clearSelection(); return; }
+  if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); zoomOut(); return; }
+  // Enter：開啟選取的項目（和按兩下一樣）；焦點在按鈕上時讓按鈕自己處理
+  if (e.key === 'Enter' && sel && tag !== 'BUTTON') { e.preventDefault(); primaryAction(sel); }
 });
 
 /** 頁面載入後：檢查 token → 開始心跳 → 取得初始資料 → 決定顯示哪個畫面 */

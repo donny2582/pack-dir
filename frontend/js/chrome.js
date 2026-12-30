@@ -4,28 +4,89 @@ import { $, nf, fmtSize, esc, pathOf } from './util.js';
 import { colorFor, extOf } from './colors.js';
 import { zoomTo } from './viz.js';
 
+/**
+ * 路徑列：根目錄 › … › 目前的資料夾，每一段都可以點回那一層（根目錄只顯示名稱，完整路徑在滑鼠提示裡）。
+ * 放不下時，從根目錄之後開始把中間的層級摺疊成「…」，直到放得下為止；按「…」會列出被摺疊的層級。
+ * 永遠看得到根目錄與目前的資料夾。
+ */
+export function renderCrumbs() {
+  const { focus, data } = state;
+  if (!focus || !data) return;
+  closeCrumbMenu();
+  const nav = $('#crumbs');
+  const chain = focus.ancestors().reverse(); // [根目錄, …, 目前的資料夾]
+  const sep = () => {
+    const s = document.createElement('span');
+    s.className = 'sep';
+    s.textContent = '›';
+    nav.appendChild(s);
+  };
+  // hidden = 摺疊的層數（第 1 層到第 hidden 層，根目錄是第 0 層）
+  const build = hidden => {
+    nav.textContent = '';
+    chain.forEach((n, i) => {
+      if (i >= 1 && i <= hidden) {
+        if (i === 1) {
+          sep();
+          const folded = chain.slice(1, hidden + 1);
+          const b = document.createElement('button');
+          b.className = 'more';
+          b.textContent = '…';
+          b.title = '摺疊的層級：' + folded.map(x => x.data.n).join(' › ');
+          b.onclick = e => { e.stopPropagation(); openCrumbMenu(b, folded); };
+          nav.appendChild(b);
+        }
+        return;
+      }
+      if (i) sep();
+      const a = document.createElement('a');
+      a.textContent = i === 0 ? (data.tree.n || data.root) : n.data.n;
+      a.title = pathOf(n);
+      if (n === focus) a.className = 'cur';
+      a.onclick = () => zoomTo(n);
+      nav.appendChild(a);
+    });
+  };
+  // 量的時候先不讓「目前的資料夾」縮短，才會優先摺疊中間的層級
+  nav.classList.add('measuring');
+  let hidden = 0;
+  build(0);
+  while (nav.scrollWidth > nav.clientWidth + 1 && hidden < chain.length - 2) build(++hidden);
+  nav.classList.remove('measuring');
+  nav.scrollLeft = nav.scrollWidth;
+}
+
+/** 「…」展開的選單是否開著（main.js 的 Esc 處理用） */
+export function isCrumbMenuOpen() { return $('#crumbMenu').classList.contains('show'); }
+export function closeCrumbMenu() { $('#crumbMenu').classList.remove('show'); }
+
+/** 在「…」下方列出被摺疊的層級，按一下就跳到那一層 */
+function openCrumbMenu(anchor, nodes) {
+  const m = $('#crumbMenu');
+  m.textContent = '';
+  for (const n of nodes) {
+    const b = document.createElement('button');
+    b.textContent = n.data.n;
+    b.title = pathOf(n);
+    b.onclick = () => { closeCrumbMenu(); zoomTo(n); };
+    m.appendChild(b);
+  }
+  const r = anchor.getBoundingClientRect();
+  m.classList.add('show');
+  m.style.top = (r.bottom + 4) + 'px';
+  m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + 'px';
+}
+
+// 點選單以外的地方就關閉
+addEventListener('mousedown', e => {
+  if (isCrumbMenuOpen() && !e.target.closest('#crumbMenu, #crumbs .more')) closeCrumbMenu();
+});
+
 /** 焦點改變後更新路徑列、統計與圖例 */
 export function updateChrome() {
   const { focus, root, data, init } = state;
 
-  // 路徑列（根目錄只顯示名稱，完整路徑在滑鼠提示裡）
-  const nav = $('#crumbs');
-  nav.textContent = '';
-  focus.ancestors().reverse().forEach((n, i) => {
-    if (i) {
-      const s = document.createElement('span');
-      s.className = 'sep';
-      s.textContent = '›';
-      nav.appendChild(s);
-    }
-    const a = document.createElement('a');
-    a.textContent = i === 0 ? (data.tree.n || data.root) : n.data.n;
-    a.title = pathOf(n);
-    if (n === focus) a.className = 'cur';
-    a.onclick = () => zoomTo(n);
-    nav.appendChild(a);
-  });
-  nav.scrollLeft = nav.scrollWidth;
+  renderCrumbs();
 
   // 左下統計：在根目錄時顯示全部；放大到子資料夾時顯示「這個資料夾｜全部」
   const fd = focus.data;

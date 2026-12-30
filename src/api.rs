@@ -4,7 +4,7 @@ use crate::app::App;
 use crate::cli::{normalize_input, to_dir};
 use crate::config::MAX_DEPTH;
 use crate::scan::ScanParams;
-use crate::settings::clean_excludes;
+use crate::settings::{clean_excludes, THEMES};
 use crate::{shell, update, win};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -54,6 +54,8 @@ pub fn dispatch(app: &Arc<App>, path: &str, is_post: bool, tab: &str, body: &str
         "/api/search" => search(app, body),
         "/api/open" => node_action(app, body, false),
         "/api/reveal" => node_action(app, body, true),
+        "/api/info" => node_info(app, body),
+        "/api/theme" => set_theme(app, body),
         // 版本視窗（只有使用者按下按鈕時才會呼叫，才會連到 GitHub）
         "/api/releases" => match update::list() {
             Ok(v) => (200, v),
@@ -189,6 +191,25 @@ fn search(app: &Arc<App>, body: &str) -> (u16, Value) {
     }
 }
 
+// ───────── 外觀主題 ─────────
+
+/// POST /api/theme 的內容
+#[derive(Deserialize)]
+struct ThemeReq {
+    /// "light"、"dark" 或 "system"
+    theme: String,
+}
+
+/// 記住使用者選的主題（存在設定檔；每次啟動網址的埠號不同，瀏覽器自己記不住）。
+fn set_theme(app: &Arc<App>, body: &str) -> (u16, Value) {
+    let Ok(r) = serde_json::from_str::<ThemeReq>(body) else { return bad_request() };
+    if !THEMES.contains(&r.theme.as_str()) {
+        return bad_request();
+    }
+    app.update_settings(|s| s.theme = r.theme);
+    ok()
+}
+
 // ───────── 版本視窗：更新、退版、重新啟動 ─────────
 
 /// POST /api/update 的內容：只給版本標籤，下載網址由後端自己向 GitHub 查詢。
@@ -232,6 +253,28 @@ struct NodeReq {
     seq: u64,
     /// 節點 ID（JSON 裡的 "i"）
     id: u32,
+}
+
+/// 資訊卡要的資料：完整路徑與修改日期（掃描結果裡沒有存修改日期，點選時才查，掃描結果才不會變大）。
+fn node_info(app: &Arc<App>, body: &str) -> (u16, Value) {
+    let Ok(r) = serde_json::from_str::<NodeReq>(body) else { return bad_request() };
+    let Some(out) = app.output() else {
+        return (404, json!({ "error": "目前沒有掃描結果" }));
+    };
+    if out.seq != r.seq {
+        return (409, json!({ "error": "掃描結果已經更新，請重新整理頁面。" }));
+    }
+    let Some((path, merged)) = out.resolve(r.id) else {
+        return (404, json!({ "error": "找不到這個項目" }));
+    };
+    let meta = std::fs::metadata(&path).ok();
+    // 修改時間 → 1970 年起的毫秒數，由前端依本地時區格式化
+    let mtime = meta
+        .as_ref()
+        .and_then(|m| m.modified().ok())
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as u64);
+    (200, json!({ "path": path.display().to_string(), "exists": meta.is_some(), "mtime": mtime, "merged": merged }))
 }
 
 /// 左鍵開啟（reveal = false）或右鍵在檔案總管中顯示（reveal = true）。只接受節點 ID，不接受路徑。
