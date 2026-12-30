@@ -5,6 +5,7 @@
 // - 關閉：Esc、再按一次 ?、右上角 ✕、點卡片外面，或在最後一頁按「完成」。
 // - 再打開時回到上次看的那一頁。
 import { $ } from './util.js';
+import { t } from './i18n.js';
 
 const PAGES = 2;
 let page = 0;
@@ -46,7 +47,7 @@ function show(p, dir) {
   });
   $('#hNum').textContent = `${page + 1} / ${PAGES}`;
   $('#hPrev').style.visibility = page === 0 ? 'hidden' : '';
-  $('#hNext').textContent = page === PAGES - 1 ? '完成' : '下一頁 ›';
+  $('#hNext').textContent = page === PAGES - 1 ? t('完成') : t('下一頁 ›');
 }
 
 /** 往前或往後翻一頁（最後一頁再往後 = 關閉） */
@@ -73,5 +74,6 @@ export function initHelp() {
     b.onclick = () => { const p = +b.dataset.page; if (p !== page) show(p, p > page ? 1 : -1); };
   });
   $('#helpDlg').addEventListener('mousedown', e => { if (e.target.id === 'helpDlg') closeHelp(); });
+  addEventListener('langchange', () => show(page, 0)); // 「下一頁／完成」跟著換語言
   show(0, 0);
 }

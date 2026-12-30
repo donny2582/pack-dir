@@ -30,6 +30,8 @@ pub struct Settings {
     pub time_scale: String,
     /// 幾天內改過的檔案會發光
     pub glow_days: u32,
+    /// 介面語言："zh" 中文、"en" English；空字串 = 還沒選過（跟著 Windows 的顯示語言）
+    pub lang: String,
 }
 
 /// 允許的主題值
@@ -53,6 +55,7 @@ impl Default for Settings {
             time_mode: false,
             time_scale: "log".into(),
             glow_days: 7,
+            lang: String::new(),
         }
     }
 }
@@ -79,6 +82,9 @@ impl Settings {
         if !GLOW_DAYS.contains(&s.glow_days) {
             s.glow_days = 7;
         }
+        if !crate::i18n::LANGS.contains(&s.lang.as_str()) {
+            s.lang = String::new();
+        }
         s
     }
 
@@ -90,6 +96,15 @@ impl Settings {
         }
         if let Ok(text) = serde_json::to_string_pretty(self) {
             let _ = std::fs::write(p, text);
+        }
+    }
+
+    /// 實際使用的介面語言：選過的就用它，還沒選過時跟著 Windows 的顯示語言
+    pub fn effective_lang(&self) -> &str {
+        if self.lang.is_empty() {
+            crate::i18n::system_lang()
+        } else {
+            &self.lang
         }
     }
 

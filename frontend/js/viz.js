@@ -6,6 +6,7 @@ import { updateChrome, renderCrumbs } from './chrome.js';
 import { setHover, hideTip, updateHover } from './interact.js';
 import { selectedNode, clearSelection } from './info.js';
 import { isHit, filtering, onFilterChange, resetFilter, tempOf } from './filter.js';
+import { t } from './i18n.js';
 
 /** 整張圖的 <svg>（interact.js 在它上面掛滑鼠事件） */
 export const svg = d3.select('#svg');
@@ -286,10 +287,10 @@ function fitText(text, maxW, font) {
 /** 名稱下面那行小字：大小、檔案數或狀態 */
 function subText(d) {
   const k = d.data.k;
-  if (k === KIND.SKIPPED) return '已略過';
-  if (k === KIND.LIMIT) return '未展開';
-  if (k === KIND.COLLAPSED) return '已收合 · ' + fmtSize(d.data.s);
-  if (state.mode === 'count' && k !== KIND.FILE) return nf.format(d.data.f || 0) + ' 個檔案';
+  if (k === KIND.SKIPPED) return t('已略過');
+  if (k === KIND.LIMIT) return t('未展開');
+  if (k === KIND.COLLAPSED) return t('已收合 · {size}', { size: fmtSize(d.data.s) });
+  if (state.mode === 'count' && k !== KIND.FILE) return t('{n} 個檔案', { n: nf.format(d.data.f || 0) });
   return fmtSize(d.data.s);
 }
 
@@ -304,7 +305,7 @@ function drawLabels() {
   const sc = state.fontScale || 1;
   if (!focus.children) {
     gL.append('text').attr('class', 'empty').attr('x', cx).attr('y', cy).attr('text-anchor', 'middle')
-      .text(focus.data.k === KIND.DIR ? '（這個資料夾是空的）' : '');
+      .text(focus.data.k === KIND.DIR ? t('（這個資料夾是空的）') : '');
   }
   // 夠大的圓才畫標籤：有子項目的寫在上緣（弧形），沒有的寫在中間
   const cand = [];
@@ -417,5 +418,6 @@ export function initViz() {
   new ResizeObserver(later).observe($('#viz'));
   addEventListener('textsizechange', onResize); // 「Aa」選單改了文字大小：重新排標籤與路徑列
   onFilterChange(applyFilter);                  // 圖例篩選或預覽改變：只換 class，不重畫
+  addEventListener('langchange', refreshOverlay); // 切換語言：圖上的標籤（「已略過」「N 個檔案」等）重畫
   document.querySelectorAll('#modeSeg button').forEach(b => { b.onclick = () => setMode(b.dataset.mode); });
 }

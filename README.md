@@ -100,6 +100,7 @@ src/
   config.rs        可調整的常數（預設深度、節點上限、逾時秒數…）
   cli.rs           命令列參數與路徑整理（處理 "C:\資料夾\" 這類引號問題）
   settings.rs      使用者設定（%APPDATA%\CircleViz\settings.json）
+  i18n.rs          後端訊息的語言（tr()、trf!；跟著網頁的介面語言）
   app.rs           程式狀態：掃描工作、分頁心跳與自動結束
   scan/mod.rs      走訪資料夾、建立節點樹
   scan/aggregate.rs  節點太多時依大小優先展開、合併、收合
@@ -138,6 +139,7 @@ frontend/
   js/display.js    「Aa」顯示設定：外觀主題、文字大小
   js/dialog.js     確認框（取代瀏覽器的 confirm()）
   js/help.js       操作說明（右上角的「?」或按 ?）：畫面與滑鼠、快捷鍵兩頁
+  js/i18n.js       介面語言（中文／English）：t() 翻譯與英文對照表、右上角的地球按鈕
 assets/
   d3.v7.min.js     D3.js（下載）
   icon-source.webp 圖示原圖
@@ -197,6 +199,7 @@ cargo build --release
 | 點背景 | 回上一層（有選取時，點背景先取消選取） |
 | Backspace | 回上一層，並選取剛才所在的資料夾（接著按方向鍵就能從它繼續移動） |
 | 路徑列的「…」 | 路徑太長時中間的層級會摺疊起來，按「…」列出被摺疊的層級，點一下跳到那一層 |
+| 右上角的地球圖示 | 切換介面語言：中文或 English（小選單裡選；地球右下角的小標籤寫目前的語言「中」或「EN」）。畫面上的文字當場換掉，目前的資料夾、選取與篩選都保留；英文介面的名稱是「DeepDive」，日期寫成 2024-03-02。選擇記在設定檔；還沒選過時跟著 Windows 的顯示語言（中文 Windows 是中文，其他是英文）。檔案與資料夾名稱不會翻譯；Windows 的訊息視窗與右鍵選單目前還是中文 |
 | 右上角的「?」（或按 ?） | 操作說明，兩頁：第 1 頁「畫面與滑鼠」是畫面示意圖（編號對應各區域的說明）、滑鼠點擊的差異（資料夾、檔案、虛線圓分別會怎樣）、圓圈的樣子；第 2 頁「快捷鍵」。用上方的分頁、下方的上一頁／下一頁或圓點、鍵盤 ←→ 換頁；Esc、再按一次 ?、✕ 或點外面關閉，再打開時停在上次看的那一頁。在搜尋框裡打 ? 不會打開 |
 | 右上角的「Aa」 | 顯示設定：上半部是外觀（夜間、日間、系統；「系統」跟隨 Windows 的深淺色設定，切換時立刻跟著變），下半部是文字大小（按 A−／A＋ 一次一段，或直接點中間的 5 個圓點：小 90%、標準 100%、大 115%、特大 130%、超大 150%，圖上的標籤也跟著放大），附預覽與「還原預設」；選擇會記在設定檔 |
 | Ctrl＋＝／Ctrl＋－／Ctrl＋0 | 放大一段／縮小一段／還原標準文字大小（取代瀏覽器的縮放：瀏覽器的縮放每次啟動都會重設） |
@@ -410,6 +413,7 @@ circle_viz.exe [路徑]
 | `time_mode` | `bool` | 時間模式是否打開（預設關閉） |
 | `time_scale` | `String` | 時間軸尺度：`log` 近期放大（預設）、`lin` 等比例 |
 | `glow_days` | `u32` | 幾天內改過的檔案會發光：3、7（預設）、14、30 |
+| `lang` | `String` | 介面語言：`zh`、`en`；空字串（預設）＝還沒選過，跟著 Windows 的顯示語言（`effective_lang()`） |
 
 | 函式 | 功能 |
 |---|---|
@@ -712,7 +716,7 @@ Query
 
 | 路徑 | 方法 | 請求內容 | 回應 |
 |---|---|---|---|
-| `/api/init` | GET | — | `path` `error` `settings{depth,excludes,hidden}` `recent` `shortcuts[{name,path}]` `drives` `displayLimit` `hardLimit` `maxDepth` `status` `version` `author` `releasesPage` |
+| `/api/init` | GET | — | `path` `error` `lang`（實際使用的介面語言） `settings{depth,excludes,hidden,theme,textSize,timeMode,timeScale,glowDays}` `recent` `shortcuts[{name,path}]` `drives` `displayLimit` `hardLimit` `maxDepth` `status` `version` `author` `releasesPage` |
 | `/api/progress` | GET | — | `seq` `status`（idle/running/done/cancelled/error）`error` `count` `current` |
 | `/api/result` | GET | — | 掃描結果（[第 4.1 節](#fmt-result)） |
 | `/api/heartbeat` | POST | — | `{ok:true}`；記錄這個分頁還開著 |
@@ -724,7 +728,7 @@ Query
 | `/api/open` | POST | `{seq, id}` | 用預設程式開啟節點 |
 | `/api/reveal` | POST | `{seq, id}` | 在檔案總管中反白；合併節點改開所在資料夾 |
 | `/api/info` | POST | `{seq, id}` | 資訊卡用：`{path, exists, mtime, merged}`；`mtime` 是 1970 年起的毫秒數（掃描結果的 `t` 是掃描當時的時間，資訊卡在點選時再查一次最新的） |
-| `/api/display` | POST | `{theme?, textSize?, timeMode?, timeScale?, glowDays?}`（`light`／`dark`／`system`；`s`／`m`／`l`／`xl`／`xxl`；`true`／`false`；`log`／`lin`；3／7／14／30） | 記住外觀主題、文字大小與時間模式的設定（只改有給的欄位） |
+| `/api/display` | POST | `{theme?, textSize?, timeMode?, timeScale?, glowDays?, lang?}`（`light`／`dark`／`system`；`s`／`m`／`l`／`xl`／`xxl`；`true`／`false`；`log`／`lin`；3／7／14／30；`zh`／`en`） | 記住外觀主題、文字大小、時間模式與介面語言（只改有給的欄位）；`lang` 也會立刻切換後端訊息的語言 |
 | `/api/releases` | POST | `{}` | 連到 GitHub 取得版本清單：`current` `repo` `releasesPage` `exe` `releases[{tag,date,pre,notes,page,size,installable,cmp}]`；連不上時 502 |
 | `/api/update` | POST | `{tag}` | 下載、驗證並安裝該版本（更新或退版）；失敗時 502 |
 | `/api/restart` | POST | `{}` | 以新安裝的版本重新啟動，接著目前的程式結束 |
@@ -789,7 +793,7 @@ Query
 
 ```json
 { "depth": 6, "excludes": [".git", "node_modules"], "hidden": false, "recent": ["C:\\專案"], "theme": "system", "text_size": "m",
-  "time_mode": false, "time_scale": "log", "glow_days": 7 }
+  "time_mode": false, "time_scale": "log", "glow_days": 7, "lang": "" }
 ```
 
 #### <a id="fmt-search"></a>4.4 搜尋結果（`/api/search`）
@@ -908,6 +912,9 @@ Query
 | | `applyTheme(animate)` | 海浪轉場：`<html data-sweep="ltr\|rtl">` 加上 `document.startViewTransition()`，`style.css` 用邊緣是浪的遮罩把新畫面掃過去 |
 | | `setTextSize(key, save)` `stepTextSize(d)` | 設定 CSS 變數 `--fs`（文字倍率）並發出 `textsizechange` 讓圖表重排標籤；快速鍵用 `stepTextSize` |
 | | `initDisplay()` `measureCorner()` | 「Aa」按鈕與選單；量右上角區塊的寬度，讓工具列右邊留出空間 |
+| `i18n.js` | `t(zh, params)` | 目前語言的文字：程式裡一律寫中文原文（可含 `{參數}`），英文版查 `EN` 對照表（字串，或處理單複數的函式）；查不到時顯示中文並記在 `window.__i18nMissing` |
+| | `initI18n()` `setLang(l, save)` | 啟動時記下 index.html 裡所有含中文的文字片段與 `title`／`placeholder`／`aria-label`（`data-i18n-js` 的元素除外：那些由程式自己設定）；切換時逐一換掉、更新 `<html lang>`、發出 `langchange` 讓各模組重畫動態內容，`save` 時存到 `/api/display` |
+| | `initLangMenu()` | 右上角的地球按鈕與選單（中文、English；目前的語言打勾） |
 | `help.js` | `openHelp()` `closeHelp()` `toggleHelp()` | 操作說明的開關（停在上次看的那一頁；關閉時焦點還給「?」） |
 | | `show(p, dir)` `helpKey(e)` | 換頁（兩頁疊在同一格裡，高度不跳；新的一頁從左或右滑進來）；開著時的鍵盤：Esc／? 關閉、←→ 換頁 |
 | `dialog.js` | `askConfirm(opts)` | 確認框，回傳 `Promise<boolean>`；可設定標題、內容、按鈕文字、紅色按鈕、預設焦點在「取消」 |
@@ -991,6 +998,7 @@ Query
 | 圓圈大小、間距、可見數量 | `frontend/js/viz.js` 的 `buildHierarchy`、`frontend/js/state.js` 的常數 | [5.1](#fe-state)、[5.2](#fe-modules) |
 | 左鍵／右鍵動作、提示框內容 | `frontend/js/interact.js` | [5.2](#fe-modules) |
 | 右鍵選單的文字或位置 | `src/shell.rs` 的 `MENU_TEXT`、`MENU_KEYS` | [2.11](#be-shell) |
+| 介面文字或英文翻譯 | 程式裡寫中文原文並用 `t()` 包起來，再到 `frontend/js/i18n.js` 的 `EN` 加上「中文 → 英文」；index.html 的固定文字只要加 `EN`。後端訊息用 `src/i18n.rs` 的 `tr()`／`trf!` 寫中英兩句。切到英文後，主控台的 `window.__i18nMissing` 會列出還沒翻譯的字串 | [5.2](#fe-modules) |
 | exe 圖示 | `tools/make_icon.ps1` 產生 `assets/app.ico`，再重新編譯 | [2.14](#be-build)、[更換 exe 圖示](#icon) |
 | 版本號、作者 | `Cargo.toml` 的 `version`、`authors` | [版本號](#version) |
 | 發佈新版本、更新腳本 | `tools/build-release.ps1`、`tools/update.ps1` | [2.16](#be-tools)、[下載、更新與退版](#download) |

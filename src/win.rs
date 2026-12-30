@@ -54,6 +54,7 @@ unsafe extern "system" {
 #[link(name = "kernel32")]
 unsafe extern "system" {
     fn GetLogicalDrives() -> u32;
+    fn GetUserDefaultUILanguage() -> u16;
 }
 #[link(name = "advapi32")]
 unsafe extern "system" {
@@ -96,11 +97,11 @@ pub fn shell_open(target: &OsStr) -> Result<(), String> {
         }
     }
     Err(match code {
-        2 => "找不到檔案".into(),
-        3 => "找不到路徑".into(),
-        5 => "存取被拒".into(),
-        31 => "沒有可以開啟這種檔案的程式".into(),
-        _ => format!("開啟失敗（錯誤碼 {code}）"),
+        2 => crate::i18n::tr("找不到檔案", "File not found").into(),
+        3 => crate::i18n::tr("找不到路徑", "Path not found").into(),
+        5 => crate::i18n::tr("存取被拒", "Access denied").into(),
+        31 => crate::i18n::tr("沒有可以開啟這種檔案的程式", "No program is set to open this kind of file").into(),
+        _ => crate::trf!("開啟失敗（錯誤碼 {code}）", "Could not open it (error {code})"),
     })
 }
 
@@ -142,6 +143,12 @@ pub fn logical_drives() -> Vec<String> {
         .filter(|&i| mask & (1 << i) != 0)
         .map(|i| format!("{}:\\", char::from(b'A' + i as u8)))
         .collect()
+}
+
+/// Windows 的顯示語言是不是中文（LANGID 的主要語言是 LANG_CHINESE = 0x04，繁體與簡體都算）
+pub fn ui_lang_is_chinese() -> bool {
+    let id = unsafe { GetUserDefaultUILanguage() };
+    id & 0x3ff == 0x04
 }
 
 /// HKEY_CURRENT_USER 的預先定義控制代碼。只寫入目前使用者的設定，不需要系統管理員權限。

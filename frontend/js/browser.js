@@ -1,6 +1,7 @@
 // 資料夾瀏覽器（「瀏覽…」開啟的對話框）：只列出子資料夾的名稱。
 import { state } from './state.js';
 import { $, api, toast } from './util.js';
+import { t } from './i18n.js';
 
 let cur = '';       // 目前列出的資料夾（空字串 = 「本機」，列出所有磁碟機）
 let parent = null;  // 上一層的路徑；磁碟機根目錄的上一層是 null（回到「本機」）
@@ -13,13 +14,13 @@ async function openDir(path, quiet) {
   cur = r.path || '';
   parent = r.parent;
   $('#bPath').value = cur;
-  $('#bPath').placeholder = cur ? '輸入或貼上路徑後按 Enter 前往' : '本機（所有磁碟機）— 也可以輸入路徑後按 Enter';
+  $('#bPath').placeholder = cur ? t('輸入或貼上路徑後按 Enter 前往') : t('本機（所有磁碟機）— 也可以輸入路徑後按 Enter');
   const ul = $('#bList');
   ul.textContent = '';
   if (!r.dirs.length) {
     const li = document.createElement('li');
     li.className = 'empty';
-    li.textContent = '（沒有子資料夾）';
+    li.textContent = t('（沒有子資料夾）');
     ul.appendChild(li);
   }
   for (const d of r.dirs) {
@@ -51,7 +52,7 @@ async function showBrowser() {
     b.onclick = () => openDir(path);
     sc.appendChild(b);
   };
-  for (const s of init.shortcuts || []) add(s.name, s.path);
+  for (const s of init.shortcuts || []) add(t(s.name), s.path); // 捷徑名稱（桌面、文件…）後端一律給中文，這裡翻譯
   for (const d of init.drives || []) add(d, d);
   $('#browser').classList.add('show');
   // 先試輸入框裡的路徑，不行就從第一個捷徑（通常是桌面）開始

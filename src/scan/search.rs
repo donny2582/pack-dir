@@ -39,7 +39,7 @@ impl ScanOutput {
             }
             self.han_ready.store(true, Ordering::Relaxed);
         }
-        let query = Query::new(q, &chars).ok_or("請輸入要搜尋的文字（標點符號不列入比對）")?;
+        let query = Query::new(q, &chars).ok_or(crate::i18n::tr("請輸入要搜尋的文字（標點符號不列入比對）", "Enter something to search for (punctuation is ignored)"))?;
 
         let mut hits = score_all(nodes, range, &query, &chars);
         let total = hits.len();

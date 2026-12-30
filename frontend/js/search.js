@@ -4,8 +4,9 @@ import { state, KIND } from './state.js';
 import { $, api, nf, fmtSize, esc, tail, toast } from './util.js';
 import { colorFor, extOf } from './colors.js';
 import { zoomTo, setMark } from './viz.js';
+import { t } from './i18n.js';
 
-/** 符合方式（後端 fuzzy::How）→ [標籤, 樣式] */
+/** 符合方式（後端 fuzzy::How）→ [標籤（中文原文，顯示時用 t() 翻譯）, 樣式] */
 const HOW = {
   exact: ['完全符合', 'ok'],
   homophone: ['同音字', 'py'],
@@ -64,23 +65,23 @@ function markName(name, hl) {
 function render(r, canWiden) {
   results = r.results || [];
   const scopeName = r.scope.i === 0 ? rootName() : r.scope.n;
-  $('#sTitle').innerHTML = `搜尋「<b>${esc(r.q)}</b>」`;
-  let sum = `在「${esc(scopeName)}」中找到 ${nf.format(r.total)} 筆`;
-  if (r.total > results.length) sum += `，顯示最相關的 ${nf.format(results.length)} 筆`;
+  $('#sTitle').innerHTML = t('搜尋「{q}」', { q: `<b>${esc(r.q)}</b>` });
+  let sum = t('在「{scope}」中找到 {n} 筆', { scope: esc(scopeName), n: nf.format(r.total) });
+  if (r.total > results.length) sum += t('，顯示最相關的 {n} 筆', { n: nf.format(results.length) });
   $('#sSummary').innerHTML = sum + ` · ${nf.format(r.ms)} ms`;
 
   $('#sScope').style.display = canWiden ? '' : 'none';
   $('#sAll').checked = r.scope.i === 0;
-  $('#sScopeText').textContent = `搜尋整個「${rootName()}」`;
-  $('#sNote').textContent = r.pinyin ? '' : '這台電腦沒有 Windows 內建的 ICU，無法比對同音字與拼音（其他比對方式照常）。';
+  $('#sScopeText').textContent = t('搜尋整個「{name}」', { name: rootName() });
+  $('#sNote').textContent = r.pinyin ? '' : t('這台電腦沒有 Windows 內建的 ICU，無法比對同音字與拼音（其他比對方式照常）。');
 
   const ul = $('#sList');
   ul.textContent = '';
   if (!results.length) {
     const li = document.createElement('li');
     li.className = 'empty';
-    li.textContent = '找不到相符的項目。' +
-      (r.scope.i !== 0 ? '可以勾選右上角的「搜尋整個…」擴大範圍，或換個關鍵字。' : '試試較短或不同的關鍵字。');
+    li.textContent = t('找不到相符的項目。') +
+      (r.scope.i !== 0 ? t('可以勾選右上角的「搜尋整個…」擴大範圍，或換個關鍵字。') : t('試試較短或不同的關鍵字。'));
     ul.appendChild(li);
   }
   // 每一筆結果：圖示（檔案用副檔名顏色、資料夾用 📁）、名稱（標示符合的字）、路徑、
@@ -93,15 +94,16 @@ function render(r, canWiden) {
     const icon = isFile
       ? `<span class="dot" style="background:${colorFor(extOf(it.n))}"></span>`
       : '<span class="ico">📁</span>';
-    const [label, cls] = HOW[it.how] || ['', ''];
+    const [how, cls] = HOW[it.how] || ['', ''];
+    const label = how ? t(how) : '';
     const where = base + (it.dir ? '\\' + it.dir : '');
     const full = state.data.root.replace(/\\$/, '') + (it.dir ? '\\' + it.dir : '');
-    const hidden = it.hid === 'merged' ? '<span class="hidn" title="和其他較小的項目合併成一顆灰色圓圈">圖上已合併</span>'
-      : it.hid === 'collapsed' ? '<span class="hidn" title="所在的資料夾項目太多，沒有展開">在收合的資料夾裡</span>' : '';
-    const size = isFile ? fmtSize(it.s) : `${nf.format(it.f || 0)} 個檔案 · ${fmtSize(it.s)}`;
+    const hidden = it.hid === 'merged' ? `<span class="hidn" title="${t('和其他較小的項目合併成一顆灰色圓圈')}">${t('圖上已合併')}</span>`
+      : it.hid === 'collapsed' ? `<span class="hidn" title="${t('所在的資料夾項目太多，沒有展開')}">${t('在收合的資料夾裡')}</span>` : '';
+    const size = isFile ? fmtSize(it.s) : t('{n} 個檔案 · {size}', { n: nf.format(it.f || 0), size: fmtSize(it.s) });
     li.innerHTML = `${icon}<div class="main"><div class="nm">${markName(it.n, it.hl || [])}</div>` +
       `<div class="pth mono" title="${esc(full)}">${esc(tail(where, 90))}</div></div>` +
-      `${hidden}<span class="badge ${cls}">${label}${it.pl ? '・單複數' : ''}</span><span class="sz">${size}</span>`;
+      `${hidden}<span class="badge ${cls}">${label}${it.pl ? t('・單複數') : ''}</span><span class="sz">${size}</span>`;
     li.onclick = () => select(idx);
     li.ondblclick = () => go(results[idx]);
     ul.appendChild(li);
@@ -120,7 +122,7 @@ function select(idx) {
   if (li) li.scrollIntoView({ block: 'nearest' });
   const it = results[idx];
   $('#sGo').disabled = $('#sReveal').disabled = !it;
-  if (it) $('#sGo').textContent = it.k === KIND.DIR && it.vis === it.i ? '進入這個資料夾' : '定位到圖上';
+  if (it) $('#sGo').textContent = it.k === KIND.DIR && it.vis === it.i ? t('進入這個資料夾') : t('定位到圖上');
 }
 
 /** 關閉對話框，放大到項目所在的資料夾並標示它 */
@@ -128,23 +130,23 @@ function go(it) {
   if (!it) return;
   closeSearch();
   const node = state.byId.get(it.vis);
-  if (!node) { toast('圖上找不到這個項目，請重新掃描後再試。', true); return; }
+  if (!node) { toast(t('圖上找不到這個項目，請重新掃描後再試。'), true); return; }
   // 有內容的資料夾：直接進入
   if (it.vis === it.i && it.k === KIND.DIR && node.children) {
     setMark(null);
     zoomTo(node);
-    toast('已進入資料夾：' + it.n);
+    toast(t('已進入資料夾：{name}', { name: it.n }));
     return;
   }
   // 檔案（或沒有內容的資料夾、圖上被合併／收合的項目）：放大到所在的資料夾並用黃框標示
   setMark(it.vis);
   zoomTo(node.parent || node);
   if (it.hid === 'merged') {
-    toast(`「${it.n}」和其他較小的項目合併成標示的灰色圓圈，圖上沒有單獨顯示。在搜尋結果按「在檔案總管中顯示」可以直接找到它。`);
+    toast(t('「{name}」和其他較小的項目合併成標示的灰色圓圈，圖上沒有單獨顯示。在搜尋結果按「在檔案總管中顯示」可以直接找到它。', { name: it.n }));
   } else if (it.hid === 'collapsed') {
-    toast(`「${it.n}」在收合的資料夾「${node.data.n}」裡（項目太多沒有展開）。點那個資料夾可以單獨重新掃描它。`);
+    toast(t('「{name}」在收合的資料夾「{dir}」裡（項目太多沒有展開）。點那個資料夾可以單獨重新掃描它。', { name: it.n, dir: node.data.n }));
   } else {
-    toast('已定位：' + it.n);
+    toast(t('已定位：{name}', { name: it.n }));
   }
 }
 
@@ -153,7 +155,7 @@ async function reveal(it) {
   if (!it || !state.data) return;
   try {
     await api('reveal', { seq: state.data.seq, id: it.i });
-    toast('已在檔案總管中顯示：' + it.n);
+    toast(t('已在檔案總管中顯示：{name}', { name: it.n }));
   } catch (e) { toast(e.message, true); }
 }
 

@@ -4,6 +4,7 @@ import { state } from './state.js';
 import { $, api, esc, fmtSize } from './util.js';
 import { markDead } from './lifecycle.js';
 import { askConfirm } from './dialog.js';
+import { t } from './i18n.js';
 
 let busy = false;      // 正在檢查或安裝（期間不能關閉視窗，也不能再按其他按鈕）
 let installed = null;  // 已經安裝好、等著重新啟動的版本標籤
@@ -17,10 +18,10 @@ export function closeVersion() { if (!busy) $('#verDlg').classList.remove('show'
 /** 打開版本視窗；不會自動連網路，要按「檢查」 */
 function openVersion() {
   const init = state.init || {};
-  $('#vCurrent').textContent = init.version ? `目前使用 v${init.version}` : '';
+  $('#vCurrent').textContent = init.version ? t('目前使用 v{v}', { v: init.version }) : '';
   if (init.releasesPage) $('#vPage').href = init.releasesPage;
   if (!$('#vList').children.length) {
-    $('#vList').innerHTML = '<li class="empty">按下「檢查 GitHub 上的版本」，就會列出所有可以更新或退回的版本。</li>';
+    $('#vList').innerHTML = '<li class="empty">' + t('按下「檢查 GitHub 上的版本」，就會列出所有可以更新或退回的版本。') + '</li>';
   }
   $('#verDlg').classList.add('show');
   (installed ? $('#vRestart') : $('#vCheck')).focus();
@@ -49,7 +50,7 @@ function setBusy(on) {
 
 /** 向後端要 GitHub 上的版本清單 */
 async function check() {
-  setMsg('正在連線到 GitHub…', 'busy');
+  setMsg(t('正在連線到 GitHub…'), 'busy');
   setBusy(true);
   let r;
   try { r = await api('releases', {}); }
@@ -57,7 +58,7 @@ async function check() {
   setBusy(false);
   if (r.releasesPage) $('#vPage').href = r.releasesPage;
   render(r);
-  setMsg(r.releases.length ? '' : 'GitHub 上還沒有發佈任何版本。');
+  setMsg(r.releases.length ? '' : t('GitHub 上還沒有發佈任何版本。'));
 }
 
 /** 發佈說明的第一行文字（去掉 Markdown 的標題、粗體等符號），當作摘要 */
@@ -80,9 +81,9 @@ function render(r) {
     const li = document.createElement('li');
     if (rel.cmp === 0) li.className = 'cur';
     const badges = [];
-    if (i === 0) badges.push('<span class="badge ok">最新</span>');
-    if (rel.cmp === 0) badges.push('<span class="badge py">目前使用</span>');
-    if (rel.pre) badges.push('<span class="badge fz">預覽版</span>');
+    if (i === 0) badges.push(`<span class="badge ok">${t('最新')}</span>`);
+    if (rel.cmp === 0) badges.push(`<span class="badge py">${t('目前使用')}</span>`);
+    if (rel.pre) badges.push(`<span class="badge fz">${t('預覽版')}</span>`);
     const summary = firstLine(rel.notes);
     li.innerHTML =
       `<div class="vmain"><div><span class="vtag">${esc(rel.tag)}</span><span class="vdate">${esc(rel.date)}</span> ${badges.join(' ')}</div>` +
@@ -90,7 +91,7 @@ function render(r) {
     // 在 GitHub 上看這一版的說明與檔案（在新分頁開啟）
     if (isGitHub(rel.page)) {
       const a = document.createElement('a');
-      a.textContent = '在 GitHub 查看';
+      a.textContent = t('在 GitHub 查看');
       a.href = rel.page;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
@@ -99,16 +100,16 @@ function render(r) {
     // 更新／退版按鈕
     const btn = document.createElement('button');
     if (rel.cmp === 0) {
-      btn.textContent = '目前使用';
+      btn.textContent = t('目前使用');
       btn.disabled = true;
       btn.dataset.fixed = '1';
     } else if (!rel.installable) {
-      btn.textContent = '無法安裝';
-      btn.title = '這個版本沒有附 exe，或 GitHub 沒有提供 SHA-256，無法安全地安裝';
+      btn.textContent = t('無法安裝');
+      btn.title = t('這個版本沒有附 exe，或 GitHub 沒有提供 SHA-256，無法安全地安裝');
       btn.disabled = true;
       btn.dataset.fixed = '1';
     } else {
-      btn.textContent = rel.cmp > 0 ? '更新到這版' : '退回這版';
+      btn.textContent = rel.cmp > 0 ? t('更新到這版') : t('退回這版');
       if (rel.cmp > 0) btn.className = 'primary';
       btn.disabled = !!installed;
       btn.onclick = () => install(rel, r);
@@ -120,21 +121,24 @@ function render(r) {
 
 /** 確認後下載並安裝選定的版本（更新或退版） */
 async function install(rel, r) {
-  const verb = rel.cmp > 0 ? '更新' : '退回';
-  const size = rel.size ? `（${fmtSize(rel.size)}）` : '';
+  const up = rel.cmp > 0; // 更新（新版）或退回（舊版）
+  const tag = rel.tag;
+  const size = rel.size ? t('（{size}）', { size: fmtSize(rel.size) }) : '';
   const yes = await askConfirm({
-    title: `要${verb}到 ${rel.tag} 嗎？`,
-    message: `會從 GitHub 下載 ${rel.tag} 的 circle_viz.exe${size}，驗證 SHA-256 後取代：\n${r.exe}\n\n完成後按「立即重新啟動」就會使用 ${rel.tag}。`,
-    ok: rel.cmp > 0 ? '更新' : '退回',
+    title: up ? t('要更新到 {tag} 嗎？', { tag }) : t('要退回到 {tag} 嗎？', { tag }),
+    message: t('會從 GitHub 下載 {tag} 的 circle_viz.exe{size}，驗證 SHA-256 後取代：\n{exe}\n\n完成後按「立即重新啟動」就會使用 {tag}。', { tag, size, exe: r.exe }),
+    ok: up ? t('更新') : t('退回'),
   });
   if (!yes) return;
-  setMsg(`正在下載並驗證 ${rel.tag}…`, 'busy');
+  setMsg(t('正在下載並驗證 {tag}…', { tag }), 'busy');
   setBusy(true);
   try { await api('update', { tag: rel.tag }); }
   catch (e) { setBusy(false); setMsg(e.message, 'err'); return; }
   installed = rel.tag;
   setBusy(false);
-  setMsg(`已${verb}為 ${rel.tag}（SHA-256 驗證通過）。\n按「立即重新啟動」改用 ${rel.tag}；或之後關掉這個分頁，下次開啟時就會是 ${rel.tag}。`, 'ok');
+  setMsg(up
+    ? t('已更新為 {tag}（SHA-256 驗證通過）。\n按「立即重新啟動」改用 {tag}；或之後關掉這個分頁，下次開啟時就會是 {tag}。', { tag })
+    : t('已退回為 {tag}（SHA-256 驗證通過）。\n按「立即重新啟動」改用 {tag}；或之後關掉這個分頁，下次開啟時就會是 {tag}。', { tag }), 'ok');
   $('#vCheck').style.display = 'none';
   $('#vRestart').style.display = '';
   $('#vRestart').focus();
@@ -147,7 +151,7 @@ async function restart() {
   catch (e) { setBusy(false); setMsg(e.message, 'err'); return; }
   busy = false;
   closeVersion();
-  markDead(`正在以 ${installed} 重新啟動：新的分頁會自動開啟，這個分頁可以關閉了。`, true);
+  markDead(t('正在以 {tag} 重新啟動：新的分頁會自動開啟，這個分頁可以關閉了。', { tag: installed }), true);
 }
 
 /** 綁定右上角的版本號與視窗裡的按鈕 */

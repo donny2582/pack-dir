@@ -55,7 +55,7 @@ fn handle(app: &Arc<App>, mut req: Request) {
 
     // API：一律要帶 token
     if query_param(query, "t") != Some(app.token.as_str()) {
-        return reply_json(req, 403, &json!({ "error": "存取權杖無效，請從 circle_viz.exe 自動開啟的網址進入。" }));
+        return reply_json(req, 403, &json!({ "error": crate::i18n::tr("存取權杖無效，請從 circle_viz.exe 自動開啟的網址進入。", "Invalid access token. Open the address that circle_viz.exe opens for you.") }));
     }
     // 分頁 ID（前端隨機產生）：只接受英數字、最多 64 字，不合格就當成同一個預設分頁
     let tab = query_param(query, "tab")

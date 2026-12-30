@@ -209,7 +209,7 @@ impl App {
                 }
                 Ok(Err(ScanError::Cancelled)) => ScanStatus::Cancelled,
                 Ok(Err(ScanError::Failed(msg))) => ScanStatus::Failed(msg),
-                Err(_) => ScanStatus::Failed("掃描時發生未預期的錯誤。".into()),
+                Err(_) => ScanStatus::Failed(crate::i18n::tr("掃描時發生未預期的錯誤。", "An unexpected error occurred while scanning.").into()),
             };
             slot.status = status;
         });
@@ -234,6 +234,7 @@ impl App {
         json!({
             "path": self.initial.path_text,
             "error": self.initial.error,
+            "lang": s.effective_lang(),
             "settings": {
                 "depth": s.depth, "excludes": s.excludes, "hidden": s.hidden, "theme": s.theme, "textSize": s.text_size,
                 "timeMode": s.time_mode, "timeScale": s.time_scale, "glowDays": s.glow_days,

@@ -1,5 +1,6 @@
 // 共用小工具：DOM、格式化、API 呼叫、提示訊息、節點名稱與路徑。
 import { state, KIND, QS } from './state.js';
+import { t, lang } from './i18n.js';
 
 /** document.querySelector 的簡寫 */
 export const $ = s => document.querySelector(s);
@@ -16,11 +17,20 @@ export function fmtSize(b) {
   return (b < 10 ? b.toFixed(2) : b < 100 ? b.toFixed(1) : b.toFixed(0)) + ' ' + u[i];
 }
 
-/** Unix 秒 → 「2024/03/02」（month = true 時只到月份：「2024/03」） */
+/**
+ * Unix 秒 → 日期：中文「2024/03/02」，英文「2024-03-02」（不會有月、日順序看不懂的問題）。
+ * month = true 時只到月份：「2024/03」「2024-03」
+ */
 export function fmtDate(sec, month) {
-  const d = new Date(sec * 1000);
-  const ym = d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0');
-  return month ? ym : ym + '/' + String(d.getDate()).padStart(2, '0');
+  const d = new Date(sec * 1000), sep = lang === 'en' ? '-' : '/';
+  const ym = d.getFullYear() + sep + String(d.getMonth() + 1).padStart(2, '0');
+  return month ? ym : ym + sep + String(d.getDate()).padStart(2, '0');
+}
+
+/** 毫秒時間 → 日期加時間（例如 2026/12/30 16:21，英文是 2026-12-30 16:21） */
+export function fmtDateTime(ms) {
+  const d = new Date(ms);
+  return fmtDate(ms / 1000) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 
 /** HTML 跳脫：放進 innerHTML 的文字一定要經過這裡 */
@@ -79,7 +89,7 @@ export const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)')
 
 /** 節點的顯示名稱（合併節點顯示「其他 N 個較小的項目」） */
 export function displayName(d) {
-  return d.data.k === KIND.MERGED ? `其他 ${nf.format(d.data.m || 0)} 個較小的項目` : d.data.n;
+  return d.data.k === KIND.MERGED ? t('其他 {n} 個較小的項目', { n: nf.format(d.data.m || 0) }) : d.data.n;
 }
 
 /** 節點的完整路徑（合併節點沒有自己的路徑，用所在的資料夾） */

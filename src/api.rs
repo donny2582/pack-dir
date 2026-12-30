@@ -26,13 +26,13 @@ pub fn dispatch(app: &Arc<App>, path: &str, is_post: bool, tab: &str, body: &str
     // 只讀的 API 可以用 GET，會改變狀態的一律要用 POST
     let read_only = matches!(path, "/api/init" | "/api/progress" | "/api/result");
     if !read_only && !is_post {
-        return Reply::Json(405, json!({ "error": "請使用 POST" }));
+        return Reply::Json(405, json!({ "error": crate::i18n::tr("請使用 POST", "Use POST") }));
     }
     let (status, value) = match path {
         "/api/result" => {
             return match app.output() {
                 Some(out) => Reply::RawJson(out.json.clone()),
-                None => Reply::Json(404, json!({ "error": "目前沒有掃描結果" })),
+                None => Reply::Json(404, json!({ "error": crate::i18n::tr("目前沒有掃描結果", "There is no scan result yet") })),
             }
         }
         "/api/init" => (200, app.init_json()),
@@ -63,7 +63,7 @@ pub fn dispatch(app: &Arc<App>, path: &str, is_post: bool, tab: &str, body: &str
         },
         "/api/update" => install_version(body),
         "/api/restart" => restart(app),
-        _ => (404, json!({ "error": "未知的 API" })),
+        _ => (404, json!({ "error": crate::i18n::tr("未知的 API", "Unknown API") })),
     };
     Reply::Json(status, value)
 }
@@ -75,7 +75,7 @@ fn ok() -> (u16, Value) {
 
 /// 請求內容不是預期的 JSON 格式
 fn bad_request() -> (u16, Value) {
-    (400, json!({ "error": "參數格式錯誤" }))
+    (400, json!({ "error": crate::i18n::tr("參數格式錯誤", "Bad request") }))
 }
 
 // ───────── 開始掃描 ─────────
@@ -94,7 +94,7 @@ struct ScanReq {
 fn scan(app: &Arc<App>, body: &str) -> (u16, Value) {
     let Ok(r) = serde_json::from_str::<ScanReq>(body) else { return bad_request() };
     let Some(root) = to_dir(OsStr::new(&r.path)) else {
-        return (400, json!({ "error": format!("找不到資料夾：{}", r.path.trim()) }));
+        return (400, json!({ "error": crate::trf!("找不到資料夾：{}", "Folder not found: {}", r.path.trim()) }));
     };
     // 套用畫面上的選項、加到「最近使用」並存檔
     let s = app.update_settings(|s| {
@@ -136,7 +136,7 @@ fn list_dirs(body: &str) -> (u16, Value) {
     let p = normalize_input(OsStr::new(&r.path));
     let rd = match std::fs::read_dir(&p) {
         Ok(rd) => rd,
-        Err(e) => return (400, json!({ "error": format!("無法讀取：{}（{e}）", p.display()) })),
+        Err(e) => return (400, json!({ "error": crate::trf!("無法讀取：{}（{e}）", "Cannot read: {} ({e})", p.display()) })),
     };
     // (名稱, 完整路徑)；最多看 2 萬個項目，避免超大資料夾讓對話框卡住
     let mut dirs: Vec<(String, String)> = Vec::new();
@@ -176,14 +176,14 @@ struct SearchReq {
 fn search(app: &Arc<App>, body: &str) -> (u16, Value) {
     let Ok(r) = serde_json::from_str::<SearchReq>(body) else { return bad_request() };
     let Some(out) = app.output() else {
-        return (404, json!({ "error": "目前沒有掃描結果" }));
+        return (404, json!({ "error": crate::i18n::tr("目前沒有掃描結果", "There is no scan result yet") }));
     };
     if out.seq != r.seq {
-        return (409, json!({ "error": "掃描結果已經更新，請重新整理頁面。" }));
+        return (409, json!({ "error": crate::i18n::tr("掃描結果已經更新，請重新整理頁面。", "The scan result has changed. Reload the page.") }));
     }
     let q = r.q.trim();
     if q.chars().count() > 100 {
-        return (400, json!({ "error": "搜尋文字太長（最多 100 個字）" }));
+        return (400, json!({ "error": crate::i18n::tr("搜尋文字太長（最多 100 個字）", "The search text is too long (100 characters at most)") }));
     }
     match out.search(q, r.scope) {
         Ok(v) => (200, v),
@@ -210,6 +210,8 @@ struct DisplayReq {
     /// 發光天數：3、7、14 或 30
     #[serde(rename = "glowDays")]
     glow_days: Option<u32>,
+    /// 介面語言："zh" 或 "en"（右上角的地球按鈕）
+    lang: Option<String>,
 }
 
 /// 記住「Aa」選單與時間模式的選擇。存在設定檔：每次啟動網址的埠號不同，瀏覽器自己記不住（瀏覽器的縮放也一樣）。
@@ -219,8 +221,13 @@ fn set_display(app: &Arc<App>, body: &str) -> (u16, Value) {
         || r.text_size.as_deref().is_some_and(|t| !TEXT_SIZES.contains(&t))
         || r.time_scale.as_deref().is_some_and(|t| !TIME_SCALES.contains(&t))
         || r.glow_days.is_some_and(|d| !GLOW_DAYS.contains(&d))
+        || r.lang.as_deref().is_some_and(|l| !crate::i18n::LANGS.contains(&l))
     {
         return bad_request();
+    }
+    // 換語言時，之後的後端訊息（錯誤、掃描失敗等）也跟著換
+    if let Some(l) = r.lang.as_deref() {
+        crate::i18n::set(l);
     }
     app.update_settings(|s| {
         if let Some(t) = r.theme {
@@ -237,6 +244,9 @@ fn set_display(app: &Arc<App>, body: &str) -> (u16, Value) {
         }
         if let Some(d) = r.glow_days {
             s.glow_days = d;
+        }
+        if let Some(l) = r.lang {
+            s.lang = l;
         }
     });
     ok()
@@ -291,13 +301,13 @@ struct NodeReq {
 fn node_info(app: &Arc<App>, body: &str) -> (u16, Value) {
     let Ok(r) = serde_json::from_str::<NodeReq>(body) else { return bad_request() };
     let Some(out) = app.output() else {
-        return (404, json!({ "error": "目前沒有掃描結果" }));
+        return (404, json!({ "error": crate::i18n::tr("目前沒有掃描結果", "There is no scan result yet") }));
     };
     if out.seq != r.seq {
-        return (409, json!({ "error": "掃描結果已經更新，請重新整理頁面。" }));
+        return (409, json!({ "error": crate::i18n::tr("掃描結果已經更新，請重新整理頁面。", "The scan result has changed. Reload the page.") }));
     }
     let Some((path, merged)) = out.resolve(r.id) else {
-        return (404, json!({ "error": "找不到這個項目" }));
+        return (404, json!({ "error": crate::i18n::tr("找不到這個項目", "Item not found") }));
     };
     let meta = std::fs::metadata(&path).ok();
     // 修改時間 → 1970 年起的毫秒數，由前端依本地時區格式化
@@ -313,16 +323,16 @@ fn node_info(app: &Arc<App>, body: &str) -> (u16, Value) {
 fn node_action(app: &Arc<App>, body: &str, reveal: bool) -> (u16, Value) {
     let Ok(r) = serde_json::from_str::<NodeReq>(body) else { return bad_request() };
     let Some(out) = app.output() else {
-        return (404, json!({ "error": "目前沒有掃描結果" }));
+        return (404, json!({ "error": crate::i18n::tr("目前沒有掃描結果", "There is no scan result yet") }));
     };
     if out.seq != r.seq {
-        return (409, json!({ "error": "掃描結果已經更新，請重新整理頁面。" }));
+        return (409, json!({ "error": crate::i18n::tr("掃描結果已經更新，請重新整理頁面。", "The scan result has changed. Reload the page.") }));
     }
     let Some((path, merged)) = out.resolve(r.id) else {
-        return (404, json!({ "error": "找不到這個項目" }));
+        return (404, json!({ "error": crate::i18n::tr("找不到這個項目", "Item not found") }));
     };
     if !path.exists() {
-        return (410, json!({ "error": format!("已經不存在：{}", path.display()) }));
+        return (410, json!({ "error": crate::trf!("已經不存在：{}", "No longer exists: {}", path.display()) }));
     }
     // 合併節點沒有單一檔案可以反白，直接開啟所在的資料夾
     let result = if reveal && !merged { shell::reveal_in_explorer(&path) } else { win::shell_open(path.as_os_str()) };

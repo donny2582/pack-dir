@@ -7,6 +7,8 @@ use std::ffi::{c_void, OsStr};
 use std::os::windows::ffi::OsStrExt;
 use std::ptr::{null, null_mut};
 
+use crate::i18n::tr;
+
 /// WinHTTP 的控制代碼
 type HInternet = *mut c_void;
 
@@ -61,23 +63,23 @@ fn wide(s: &str) -> Vec<u16> {
 fn last_error(what: &str) -> String {
     let code = unsafe { GetLastError() };
     let hint = match code {
-        12002 => "連線逾時",
-        12007 => "找不到伺服器（沒有網路，或 DNS 有問題）",
-        12029 | 12030 => "無法連線（可能被防火牆或 Proxy 擋住）",
-        12157 | 12175 => "安全連線失敗（憑證或 TLS 的問題）",
+        12002 => tr("連線逾時", "The connection timed out"),
+        12007 => tr("找不到伺服器（沒有網路，或 DNS 有問題）", "Server not found (no network, or a DNS problem)"),
+        12029 | 12030 => tr("無法連線（可能被防火牆或 Proxy 擋住）", "Cannot connect (maybe blocked by a firewall or proxy)"),
+        12157 | 12175 => tr("安全連線失敗（憑證或 TLS 的問題）", "Secure connection failed (certificate or TLS problem)"),
         _ => "",
     };
     if hint.is_empty() {
-        format!("{what}（錯誤碼 {code}）")
+        crate::trf!("{what}（錯誤碼 {code}）", "{what} (error {code})")
     } else {
-        format!("{what}：{hint}（錯誤碼 {code}）")
+        crate::trf!("{what}：{hint}（錯誤碼 {code}）", "{what}: {hint} (error {code})")
     }
 }
 
 /// 以 HTTPS GET 下載 `url` 的內容（最多 `max` bytes），只接受 HTTP 200。
 /// `accept` 是 Accept 標頭（GitHub API 要 application/vnd.github+json）。
 pub fn get(url: &str, accept: &str, max: usize) -> Result<Vec<u8>, String> {
-    let rest = url.strip_prefix("https://").ok_or("只支援 https 網址")?;
+    let rest = url.strip_prefix("https://").ok_or(tr("只支援 https 網址", "Only https addresses are supported"))?;
     let (host, path) = match rest.find('/') {
         Some(i) => (&rest[..i], &rest[i..]),
         None => (rest, "/"),
@@ -87,7 +89,7 @@ pub fn get(url: &str, accept: &str, max: usize) -> Result<Vec<u8>, String> {
     let agent = wide("circle_viz-updater");
     let session = Handle(unsafe { WinHttpOpen(agent.as_ptr(), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, null(), null(), 0) });
     if session.0.is_null() {
-        return Err(last_error("無法初始化網路連線"));
+        return Err(last_error(tr("無法初始化網路連線", "Cannot start the network connection")));
     }
     // 逾時（毫秒）：解析網域、連線、送出、接收
     unsafe { WinHttpSetTimeouts(session.0, 10_000, 10_000, 30_000, 60_000) };
@@ -95,22 +97,22 @@ pub fn get(url: &str, accept: &str, max: usize) -> Result<Vec<u8>, String> {
     let host_w = wide(host);
     let connect = Handle(unsafe { WinHttpConnect(session.0, host_w.as_ptr(), 443, 0) });
     if connect.0.is_null() {
-        return Err(last_error("無法連線到 GitHub"));
+        return Err(last_error(tr("無法連線到 GitHub", "Cannot connect to GitHub")));
     }
     let (verb, path_w) = (wide("GET"), wide(path));
     let req = Handle(unsafe {
         WinHttpOpenRequest(connect.0, verb.as_ptr(), path_w.as_ptr(), null(), null(), null(), WINHTTP_FLAG_SECURE)
     });
     if req.0.is_null() {
-        return Err(last_error("無法建立連線"));
+        return Err(last_error(tr("無法建立連線", "Cannot open the connection")));
     }
     // 標頭長度給 u32::MAX（= -1）代表「以 0 結尾的字串」
     let headers = wide(&format!("Accept: {accept}\r\n"));
     if unsafe { WinHttpSendRequest(req.0, headers.as_ptr(), u32::MAX, null(), 0, 0, 0) } == 0 {
-        return Err(last_error("無法連線到 GitHub"));
+        return Err(last_error(tr("無法連線到 GitHub", "Cannot connect to GitHub")));
     }
     if unsafe { WinHttpReceiveResponse(req.0, null_mut()) } == 0 {
-        return Err(last_error("GitHub 沒有回應"));
+        return Err(last_error(tr("GitHub 沒有回應", "GitHub did not respond")));
     }
 
     let mut status: u32 = 0;
@@ -127,10 +129,18 @@ pub fn get(url: &str, accept: &str, max: usize) -> Result<Vec<u8>, String> {
     };
     match status {
         200 => {}
-        403 | 429 => return Err("GitHub 暫時限制了查詢次數（未登入每小時 60 次），請稍後再試。".into()),
-        404 => return Err("GitHub 上找不到這個 repo 或檔案。".into()),
-        407 => return Err("Proxy 需要帳號密碼驗證，無法連線到 GitHub。".into()),
-        _ => return Err(format!("GitHub 回應錯誤（HTTP {status}）")),
+        403 | 429 => {
+            return Err(tr(
+                "GitHub 暫時限制了查詢次數（未登入每小時 60 次），請稍後再試。",
+                "GitHub is limiting requests for now (60 an hour without signing in). Try again later.",
+            )
+            .into())
+        }
+        404 => return Err(tr("GitHub 上找不到這個 repo 或檔案。", "GitHub has no such repo or file.").into()),
+        407 => {
+            return Err(tr("Proxy 需要帳號密碼驗證，無法連線到 GitHub。", "The proxy needs a user name and password, so GitHub cannot be reached.").into())
+        }
+        _ => return Err(crate::trf!("GitHub 回應錯誤（HTTP {status}）", "GitHub returned an error (HTTP {status})")),
     }
 
     // 一段一段讀到結束（讀到 0 bytes 代表結束）
@@ -139,14 +149,14 @@ pub fn get(url: &str, accept: &str, max: usize) -> Result<Vec<u8>, String> {
     loop {
         let mut read = 0u32;
         if unsafe { WinHttpReadData(req.0, buf.as_mut_ptr().cast(), buf.len() as u32, &mut read) } == 0 {
-            return Err(last_error("下載中斷"));
+            return Err(last_error(tr("下載中斷", "The download was interrupted")));
         }
         if read == 0 {
             break;
         }
         out.extend_from_slice(&buf[..read as usize]);
         if out.len() > max {
-            return Err("下載的檔案超過大小上限，已取消。".into());
+            return Err(tr("下載的檔案超過大小上限，已取消。", "The download is over the size limit, so it was cancelled.").into());
         }
     }
     Ok(out)

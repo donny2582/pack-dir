@@ -200,6 +200,25 @@ button.busy::before {
   display: flex; align-items: center; gap: 6px; padding: 0 14px 0 6px;
 }
 #dispBtn { padding: 3px 9px; font-weight: 600; background: transparent; }
+/* 語言（i18n.js）：地球圖示的圓形按鈕，右下角的小標籤寫目前的語言（中／EN） */
+#langBtn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: calc(28px * var(--fs)); height: calc(28px * var(--fs)); padding: 0; background: transparent; border-radius: 999px;
+}
+#langBtn svg.ic { width: 1.2em; height: 1.2em; }
+#langBtn:hover, #langBtn[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
+#langBtn .lbadge {
+  position: absolute; right: -6px; bottom: -5px; padding: 2px 3px; font-size: calc(9px * var(--fs)); font-weight: 700; line-height: 1;
+  color: #fff; background: var(--i-primary); border: 1.5px solid var(--tb); border-radius: 5px; pointer-events: none;
+}
+#langMenu { min-width: calc(150px * var(--fs)); }
+#langMenu .lhd { padding: 4px 10px 2px; font-size: var(--f12); color: var(--muted); }
+#langMenu button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-radius: 5px; padding: 6px 10px; }
+#langMenu button:hover { background: var(--panel2); }
+#langMenu .lck { width: 1em; color: var(--accent); visibility: hidden; }
+#langMenu button.on .lck { visibility: visible; }
+/* 英文介面只顯示「DeepDive」：英文名字改成正常的顏色與粗細 */
+:root[lang="en"] .brand-en { color: inherit; font-weight: inherit; letter-spacing: normal; }
 /* 「?」操作說明（help.js）：和「Aa」同一種樣子，圓一點 */
 #helpBtn { width: calc(28px * var(--fs)); padding: 3px 0; font-weight: 600; background: transparent; border-radius: 999px; }
 /* 版本號在上、作者在下的兩行文字；外觀像連結，按一下開啟版本視窗 */
@@ -626,7 +645,7 @@ label.l { display: block; color: var(--muted); margin: 14px 0 6px; font-size: va
 .hdlg .hclose:hover { color: var(--text); border-color: var(--border); }
 .hdlg .hview { display: grid; min-height: 0; overflow-x: hidden; overflow-y: auto; } /* 滑進來時不要閃出橫向捲軸 */
 .hdlg .hpage { grid-area: 1 / 1; visibility: hidden; opacity: 0; }
-.hdlg .hpage.on { visibility: visible; opacity: 1; }
+.hdlg .hpage.on { visibility: inherit; opacity: 1; } /* inherit：說明關著時（.modal 是 hidden）也要一起藏起來，不能擋住底下的點擊 */
 .hdlg .hpage.from-r { animation: hpgr var(--d-base) var(--ease-out); }
 .hdlg .hpage.from-l { animation: hpgl var(--d-base) var(--ease-out); }
 @keyframes hpgr { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }

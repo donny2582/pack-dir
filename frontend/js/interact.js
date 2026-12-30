@@ -5,6 +5,7 @@ import { extOf } from './colors.js';
 import { svg, zoomTo, zoomOut, ripple } from './viz.js';
 import { select, selectedNode, clearSelection, primaryAction, revealNode } from './info.js';
 import { filtering, isHit } from './filter.js';
+import { t } from './i18n.js';
 
 /**
  * 找出螢幕座標底下的節點：
@@ -63,11 +64,11 @@ const zoomable = n => n.data.k === KIND.DIR && !!n.children;
 /** 提示框裡左鍵的說明，對應 click／dblclick 的行為 */
 function leftAction(c) {
   const k = c.data.k, n = c.data.n;
-  if (zoomable(c)) return `按一下：進入「${n}」`;
-  if (k === KIND.FILE) return '按一下：選取並顯示資訊　按兩下：用預設程式開啟';
-  if (k === KIND.DIR) return '按一下：選取（空資料夾）';
-  if (k === KIND.MERGED) return '按一下：選取並顯示資訊';
-  return `按一下：選取　按兩下：以「${n}」為根目錄重新掃描`;
+  if (zoomable(c)) return t('按一下：進入「{name}」', { name: n });
+  if (k === KIND.FILE) return t('按一下：選取並顯示資訊　按兩下：用預設程式開啟');
+  if (k === KIND.DIR) return t('按一下：選取（空資料夾）');
+  if (k === KIND.MERGED) return t('按一下：選取並顯示資訊');
+  return t('按一下：選取　按兩下：以「{name}」為根目錄重新掃描', { name: n });
 }
 
 /**
@@ -79,27 +80,28 @@ function showTip(d, child, mx, my) {
   let meta; // 第二行：種類與大小
   if (k === KIND.FILE) {
     const ext = extOf(d.data.n);
-    meta = (ext ? '.' + ext + ' 檔案' : '檔案') + ' · ' + fmtSize(d.data.s);
+    meta = (ext ? t('.{ext} 檔案', { ext }) : t('檔案')) + ' · ' + fmtSize(d.data.s);
   } else if (k === KIND.MERGED) {
-    meta = `合併了 ${nf.format(d.data.m || 0)} 個較小的項目（含 ${nf.format(d.data.f || 0)} 個檔案）· 共 ${fmtSize(d.data.s)}`;
+    meta = t('合併了 {m} 個較小的項目（含 {f} 個檔案）', { m: nf.format(d.data.m || 0), f: nf.format(d.data.f || 0) }) +
+      ' · ' + t('共 {size}', { size: fmtSize(d.data.s) });
   } else if (k === KIND.SKIPPED) {
-    meta = '資料夾 · 在略過清單中，沒有掃描';
+    meta = t('資料夾 · 在略過清單中，沒有掃描');
   } else if (k === KIND.LIMIT) {
-    meta = '資料夾 · 已達掃描深度上限，沒有展開';
+    meta = t('資料夾 · 已達掃描深度上限，沒有展開');
   } else {
-    meta = (k === KIND.COLLAPSED ? '資料夾（項目過多，已收合）' : '資料夾') +
-      ` · ${nf.format(d.data.f || 0)} 個檔案 · ${fmtSize(d.data.s)}`;
+    meta = (k === KIND.COLLAPSED ? t('資料夾（項目過多，已收合）') : t('資料夾')) +
+      t(' · {f} 個檔案 · {size}', { f: nf.format(d.data.f || 0), size: fmtSize(d.data.s) });
   }
-  if (d.data.x) meta += ' · 部分內容無法讀取';
+  if (d.data.x) meta += t(' · 部分內容無法讀取');
   // 修改時間（掃描時記下的）：檔案是它自己的，資料夾是裡面最新的那個
   if (d.data.t && k !== KIND.SKIPPED && k !== KIND.LIMIT) {
-    meta += (k === KIND.FILE ? ' · 修改 ' : ' · 最近修改 ') + fmtDate(d.data.t);
+    meta += t(k === KIND.FILE ? ' · 修改 {date}' : ' · 最近修改 {date}', { date: fmtDate(d.data.t) });
   }
-  const right = k === KIND.MERGED ? '開啟所在的資料夾' : '在檔案總管中顯示';
+  const right = k === KIND.MERGED ? t('開啟所在的資料夾') : t('在檔案總管中顯示');
   const t = $('#tooltip');
   t.innerHTML = `<div class="t">${esc(displayName(d))}</div><div class="m">${esc(meta)}</div>` +
     `<div class="p mono">${esc(pathOf(d))}</div>` +
-    `<div class="h">${esc(child ? leftAction(child) : '按一下：回上一層')}<br>右鍵：${esc(right)}</div>`;
+    `<div class="h">${esc(child ? leftAction(child) : t('按一下：回上一層'))}<br>${esc(t('右鍵：{action}', { action: right }))}</div>`;
   t.classList.add('show'); // 第一次加上 show 時播放淡入動畫；已經顯示時只更新內容與位置
   tipShown = true;
   // 預設放在滑鼠右下方；超出視窗時改放左邊或上面

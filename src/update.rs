@@ -68,7 +68,7 @@ pub fn init() {
 
 /// 目前執行中的 exe 的位置（啟動時記下的）。
 fn exe_path() -> Result<PathBuf, String> {
-    EXE.get_or_init(|| std::env::current_exe().ok()).clone().ok_or_else(|| "無法取得程式的位置".to_string())
+    EXE.get_or_init(|| std::env::current_exe().ok()).clone().ok_or_else(|| crate::i18n::tr("無法取得程式的位置", "Cannot find where the program is").to_string())
 }
 
 /// 去掉版本標籤開頭的 v（"v0.2.0" → "0.2.0"）。
@@ -94,8 +94,8 @@ fn compare(a: &str, b: &str) -> Ordering {
 fn fetch_releases() -> Result<Vec<Release>, String> {
     let url = format!("https://api.github.com/repos/{UPDATE_REPO}/releases?per_page=100");
     let body = net::get(&url, "application/vnd.github+json", API_MAX)?;
-    let v: Value = serde_json::from_slice(&body).map_err(|_| "GitHub 回傳的資料格式不對".to_string())?;
-    let list = v.as_array().ok_or("GitHub 回傳的資料格式不對")?;
+    let v: Value = serde_json::from_slice(&body).map_err(|_| crate::i18n::tr("GitHub 回傳的資料格式不對", "GitHub sent data in an unexpected format").to_string())?;
+    let list = v.as_array().ok_or(crate::i18n::tr("GitHub 回傳的資料格式不對", "GitHub sent data in an unexpected format"))?;
     let text = |r: &Value, k: &str| r.get(k).and_then(Value::as_str).unwrap_or("").to_string();
     let mut out = Vec::new();
     for r in list {
@@ -160,24 +160,24 @@ pub fn list() -> Result<Value, String> {
 /// /api/update：下載並安裝指定版本（比目前新就是更新，比較舊就是退版）。完成後要重新啟動才會用新的 exe。
 pub fn install(tag: &str) -> Result<Value, String> {
     let Ok(_guard) = INSTALLING.try_lock() else {
-        return Err("正在安裝另一個版本，請稍候。".into());
+        return Err(crate::i18n::tr("正在安裝另一個版本，請稍候。", "Another version is being installed. Please wait.").into());
     };
     // 重新向 GitHub 查詢這個標籤的下載網址與 SHA-256（不使用前端傳來的任何網址）
     let releases = fetch_releases()?;
-    let r = releases.iter().find(|r| r.tag == tag).ok_or_else(|| format!("GitHub 上沒有版本 {tag}"))?;
-    let a = r.asset.as_ref().ok_or("這個版本沒有附 circle_viz.exe，無法安裝。")?;
-    let want = a.sha256.as_deref().ok_or("GitHub 沒有提供這個檔案的 SHA-256，為了安全不安裝。")?;
+    let r = releases.iter().find(|r| r.tag == tag).ok_or_else(|| crate::trf!("GitHub 上沒有版本 {tag}", "GitHub has no version {tag}"))?;
+    let a = r.asset.as_ref().ok_or(crate::i18n::tr("這個版本沒有附 circle_viz.exe，無法安裝。", "This version has no circle_viz.exe attached, so it cannot be installed."))?;
+    let want = a.sha256.as_deref().ok_or(crate::i18n::tr("GitHub 沒有提供這個檔案的 SHA-256，為了安全不安裝。", "GitHub gives no SHA-256 for this file, so it is not installed, to be safe."))?;
 
     let data = net::get(&a.url, "application/octet-stream", EXE_MAX)?;
     if data.len() as u64 != a.size {
-        return Err("下載的檔案大小不符，可能沒有下載完整，已取消。".into());
+        return Err(crate::i18n::tr("下載的檔案大小不符，可能沒有下載完整，已取消。", "The downloaded file has the wrong size and may be incomplete, so it was cancelled.").into());
     }
-    let got = net::sha256_hex(&data).ok_or("無法計算 SHA-256")?;
+    let got = net::sha256_hex(&data).ok_or(crate::i18n::tr("無法計算 SHA-256", "Cannot compute the SHA-256"))?;
     if got != want {
-        return Err("SHA-256 不符，檔案可能損壞或被竄改，已取消。".into());
+        return Err(crate::i18n::tr("SHA-256 不符，檔案可能損壞或被竄改，已取消。", "The SHA-256 does not match; the file may be damaged or tampered with, so it was cancelled.").into());
     }
     if !data.starts_with(b"MZ") {
-        return Err("下載的檔案不是 Windows 程式，已取消。".into());
+        return Err(crate::i18n::tr("下載的檔案不是 Windows 程式，已取消。", "The downloaded file is not a Windows program, so it was cancelled.").into());
     }
     let exe = replace_exe(&data)?;
     Ok(json!({ "ok": true, "tag": tag, "exe": exe.display().to_string() }))
@@ -188,12 +188,12 @@ pub fn install(tag: &str) -> Result<Value, String> {
 /// 任何一步失敗都會盡量還原，不會留下沒有 exe 的狀態。舊檔在下次啟動時由 init() 刪掉。
 fn replace_exe(data: &[u8]) -> Result<PathBuf, String> {
     let exe = exe_path()?;
-    let dir = exe.parent().ok_or("無法取得程式所在的資料夾")?;
+    let dir = exe.parent().ok_or(crate::i18n::tr("無法取得程式所在的資料夾", "Cannot find the program's folder"))?;
     let stem = exe.file_stem().map_or_else(|| "circle_viz".into(), |s| s.to_string_lossy().into_owned());
 
     let new_path = dir.join(format!("{stem}.new.exe"));
     std::fs::write(&new_path, data).map_err(|e| {
-        format!("無法寫入 {}（{e}）。如果 exe 放在需要系統管理員權限的位置（例如 Program Files），請改放到其他資料夾。", new_path.display())
+        crate::trf!("無法寫入 {}（{e}）。如果 exe 放在需要系統管理員權限的位置（例如 Program Files），請改放到其他資料夾。", "Cannot write {} ({e}). If the exe is in a place that needs administrator rights (such as Program Files), move it to another folder.", new_path.display())
     })?;
 
     let old_path = free_old_path(dir, &stem);
@@ -232,7 +232,7 @@ pub fn restart(root: Option<&Path>, no_browser: bool) -> Result<(), String> {
     if let Some(r) = root {
         cmd.arg(r);
     }
-    cmd.spawn().map(|_| ()).map_err(|e| format!("無法啟動 {}（{e}）", exe.display()))
+    cmd.spawn().map(|_| ()).map_err(|e| crate::trf!("無法啟動 {}（{e}）", "Cannot start {} ({e})", exe.display()))
 }
 
 #[cfg(test)]

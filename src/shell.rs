@@ -34,7 +34,7 @@ pub fn reveal_in_explorer(path: &Path) -> Result<(), String> {
         .raw_arg(&arg)
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("無法啟動檔案總管：{e}"))
+        .map_err(|e| crate::trf!("無法啟動檔案總管：{e}", "Cannot start File Explorer: {e}"))
 }
 
 /// 加入右鍵選單（寫入 HKEY_CURRENT_USER，指向 exe 目前的位置）。
@@ -85,6 +85,7 @@ pub fn uninstall_menu() -> Result<String, String> {
 pub fn shortcuts() -> Vec<Value> {
     let home = std::env::var_os("USERPROFILE").map(PathBuf::from);
     let items = [
+        // 名稱一律給中文，網頁依目前的語言翻譯（/api/init 只在載入時拿一次，切換語言後也要能換）
         ("桌面", &win::FOLDERID_DESKTOP, "Desktop"),
         ("文件", &win::FOLDERID_DOCUMENTS, "Documents"),
         ("下載", &win::FOLDERID_DOWNLOADS, "Downloads"),

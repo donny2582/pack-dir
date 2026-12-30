@@ -2,7 +2,8 @@
 // 按兩下（或資訊卡的主要按鈕、Enter）才會開啟。這樣不會一不小心就打開檔案。
 // 資訊卡夜間是「深海」、日間是「淺海」兩種版面（style.css 切換），兩種都要填的欄位這裡都會填。
 import { state, KIND } from './state.js';
-import { $, api, nf, fmtSize, toast, displayName, pathOf, reduceMotion } from './util.js';
+import { $, api, nf, fmtSize, fmtDateTime, toast, displayName, pathOf, reduceMotion } from './util.js';
+import { t } from './i18n.js';
 import { colorFor, extOf, RISKY } from './colors.js';
 import { startScan } from './setup.js';
 import { askConfirm } from './dialog.js';
@@ -53,34 +54,34 @@ export function primaryAction(n) {
  */
 function describe(n) {
   const d = n.data, k = d.k;
-  let kind, size = '', badge = '資料夾', primary, reveal = true, hint = '';
+  let kind, size = '', badge = t('資料夾'), primary, reveal = true, hint = '';
   if (k === KIND.FILE) {
     const ext = extOf(d.n);
-    kind = ext ? '.' + ext + ' 檔案' : '檔案';
+    kind = ext ? t('.{ext} 檔案', { ext }) : t('檔案');
     size = fmtSize(d.s);
-    badge = ext ? ext.slice(0, 5) : '檔案';
-    primary = '開啟';
-    hint = '按兩下圓圈也可以開啟';
+    badge = ext ? ext.slice(0, 5) : t('檔案');
+    primary = t('開啟');
+    hint = t('按兩下圓圈也可以開啟');
   } else if (k === KIND.DIR) {
-    kind = '空資料夾';
-    primary = '在檔案總管中開啟';
+    kind = t('空資料夾');
+    primary = t('在檔案總管中開啟');
     reveal = false;
   } else if (k === KIND.MERGED) {
-    kind = `合併了 ${nf.format(d.m || 0)} 個較小的項目（含 ${nf.format(d.f || 0)} 個檔案）`;
-    size = '共 ' + fmtSize(d.s);
-    badge = '合併';
-    primary = '開啟所在的資料夾';
+    kind = t('合併了 {m} 個較小的項目（含 {f} 個檔案）', { m: nf.format(d.m || 0), f: nf.format(d.f || 0) });
+    size = t('共 {size}', { size: fmtSize(d.s) });
+    badge = t('合併');
+    primary = t('開啟所在的資料夾');
     reveal = false;
-    hint = '這些項目太小，沒有在圖上個別顯示';
+    hint = t('這些項目太小，沒有在圖上個別顯示');
   } else {
-    kind = k === KIND.SKIPPED ? '資料夾 · 在略過清單中，沒有掃描'
-      : k === KIND.LIMIT ? '資料夾 · 已達掃描深度上限，沒有展開'
-      : `資料夾（項目過多，已收合）· ${nf.format(d.f || 0)} 個檔案`;
+    kind = k === KIND.SKIPPED ? t('資料夾 · 在略過清單中，沒有掃描')
+      : k === KIND.LIMIT ? t('資料夾 · 已達掃描深度上限，沒有展開')
+      : t('資料夾（項目過多，已收合）· {f} 個檔案', { f: nf.format(d.f || 0) });
     if (k === KIND.COLLAPSED) size = fmtSize(d.s);
-    primary = '以這裡重新掃描';
-    hint = '按兩下圓圈也可以重新掃描';
+    primary = t('以這裡重新掃描');
+    hint = t('按兩下圓圈也可以重新掃描');
   }
-  if (d.x) kind += ' · 部分內容無法讀取';
+  if (d.x) kind += t(' · 部分內容無法讀取');
   const meta = [kind, size].filter(Boolean).join(' · ');
   return { kind, size, meta, badge, primary, reveal, hint };
 }
@@ -103,7 +104,7 @@ function showCard(n, changed) {
   $('#iMeta').textContent = info.meta;
   cardSize = info.size;
   $('#iSub').textContent = info.size;           // 修改日期查到後再補上
-  const depth = `第 ${n.depth} 層`;
+  const depth = t('第 {n} 層', { n: n.depth });
   $('#iDepth').textContent = depth;
   $('#iKind').textContent = info.kind + ' · ' + depth;
   cardPath = pathOf(n);
@@ -120,25 +121,21 @@ function setSub(mtime) {
   $('#iSub').textContent = [cardSize, mtime].filter(t => t && t !== '—').join(' · ');
 }
 
-/** 毫秒時間 → 本地時間（例如 2026/12/30 16:21） */
-function fmtTime(ms) {
-  return new Date(ms).toLocaleString('zh-TW', { hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-}
 
 /** 向後端查詢完整路徑與修改日期（掃描結果裡沒有存修改日期） */
 async function loadInfo(n) {
   const my = ++infoReq;
-  $('#iMtime').textContent = '讀取中…';
+  $('#iMtime').textContent = t('讀取中…');
   try {
     const r = await api('info', { seq: state.data.seq, id: n.data.i });
     if (my !== infoReq) return;
     cardPath = r.path;
     $('#iPath').textContent = r.path;
-    const t = !r.exists ? '已經不存在' : (r.merged || !r.mtime) ? '—' : fmtTime(r.mtime);
-    $('#iMtime').textContent = t;
-    setSub(t);
+    const when = !r.exists ? t('已經不存在') : (r.merged || !r.mtime) ? '—' : fmtDateTime(r.mtime);
+    $('#iMtime').textContent = when;
+    setSub(when);
   } catch (e) {
-    if (my === infoReq) $('#iMtime').textContent = '無法讀取（' + e.message + '）';
+    if (my === infoReq) $('#iMtime').textContent = t('無法讀取（{msg}）', { msg: e.message });
   }
 }
 
@@ -150,18 +147,18 @@ export async function openNode(n) {
   const ext = extOf(n.data.n);
   if (n.data.k === KIND.FILE && RISKY.has(ext)) {
     const yes = await askConfirm({
-      title: `要開啟「${n.data.n}」嗎？`,
-      message: `這是 .${ext} 檔案。用預設程式開啟這類檔案時，可能會直接「執行」它。`,
-      ok: '開啟', danger: true, focusCancel: true,
+      title: t('要開啟「{name}」嗎？', { name: n.data.n }),
+      message: t('這是 .{ext} 檔案。用預設程式開啟這類檔案時，可能會直接「執行」它。', { ext }),
+      ok: t('開啟'), danger: true, focusCancel: true,
     });
     if (!yes) return;
   }
   const el = state.elById.get(n.data.i);
   if (el) el.classList.add('opening');
-  toast('正在開啟：' + n.data.n);
+  toast(t('正在開啟：{name}', { name: n.data.n }));
   try {
     await api('open', { seq: state.data.seq, id: n.data.i });
-    toast('已開啟：' + n.data.n, 'ok');
+    toast(t('已開啟：{name}', { name: n.data.n }), 'ok');
   } catch (e) {
     toast(e.message, true);
   } finally {
@@ -175,20 +172,20 @@ export async function revealNode(n) {
   if (!n || !state.data) return;
   try {
     await api('reveal', { seq: state.data.seq, id: n.data.i });
-    toast(n.data.k === KIND.MERGED ? '已開啟所在的資料夾' : '已在檔案總管中顯示：' + displayName(n), 'ok');
+    toast(n.data.k === KIND.MERGED ? t('已開啟所在的資料夾') : t('已在檔案總管中顯示：{name}', { name: displayName(n) }), 'ok');
   } catch (e) { toast(e.message, true); }
 }
 
 /** 略過／未展開／收合的資料夾：確認後以它為根目錄重新掃描 */
 async function rescanHere(n) {
   const k = n.data.k;
-  const reason = k === KIND.SKIPPED ? '在略過清單中，沒有掃描'
-    : k === KIND.LIMIT ? '已達掃描深度上限，沒有展開'
-    : '因為項目過多而收合';
+  const reason = k === KIND.SKIPPED ? t('在略過清單中，沒有掃描')
+    : k === KIND.LIMIT ? t('已達掃描深度上限，沒有展開')
+    : t('因為項目過多而收合');
   const yes = await askConfirm({
-    title: `要以「${n.data.n}」重新掃描嗎？`,
-    message: `這個資料夾${reason}。重新掃描後，圖會改成以它為根目錄。`,
-    ok: '重新掃描',
+    title: t('要以「{name}」重新掃描嗎？', { name: n.data.n }),
+    message: t('這個資料夾{reason}。重新掃描後，圖會改成以它為根目錄。', { reason }),
+    ok: t('重新掃描'),
   });
   if (yes) {
     const p = pathOf(n);
@@ -211,7 +208,7 @@ async function copyPath() {
     document.execCommand('copy');
     ta.remove();
   }
-  toast('已複製路徑：' + cardPath, 'ok');
+  toast(t('已複製路徑：{path}', { path: cardPath }), 'ok');
 }
 
 /**
@@ -259,4 +256,9 @@ export function initInfo() {
   };
   $('#iReveal').onclick = () => { const n = selectedNode(); if (n) revealNode(n); };
   $('#iCopy').onclick = copyPath;
+  // 切換語言：開著的資訊卡用新的語言重填一次
+  addEventListener('langchange', () => {
+    const n = selectedNode();
+    if (n && $('#info').classList.contains('show')) showCard(n, false);
+  });
 }

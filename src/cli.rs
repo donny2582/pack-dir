@@ -98,7 +98,7 @@ pub fn resolve_initial(paths: &[OsString]) -> Initial {
         }
     }
     let shown = normalize_input(&joined).display().to_string();
-    Initial { path_text: shown.clone(), root: None, error: Some(format!("找不到資料夾：{shown}")) }
+    Initial { path_text: shown.clone(), root: None, error: Some(crate::trf!("找不到資料夾：{shown}", "Folder not found: {shown}")) }
 }
 
 /// 修剪引號與空白、補上磁碟機根目錄的反斜線，再轉成絕對路徑。

@@ -10,6 +10,7 @@
 //   沒有框選時，看資料夾裡最新的檔案是不是 7／14／30 天內改過的。
 import { state, KIND } from './state.js';
 import { extOf } from './colors.js';
+import { t } from './i18n.js';
 
 const DAY = 86400;
 /** 預覽中的副檔名（滑鼠停在圖例的某一列；沒有時是 null） */
@@ -187,5 +188,5 @@ export function tempOf(id) {
 
 /** 水溫的說明文字（由暖到冷），跟著有沒有框選時間範圍改變 */
 export function tempLabels() {
-  return timeActive() ? ['一半以上在範圍內', '兩成以上', '有一些', '沒有'] : ['7 天內有改', '14 天內', '30 天內', '更久'];
+  return (timeActive() ? ['一半以上在範圍內', '兩成以上', '有一些', '沒有'] : ['7 天內有改', '14 天內', '30 天內', '更久']).map(s => t(s));
 }

@@ -35,6 +35,7 @@ mod app;
 mod cli;
 mod config;
 mod fuzzy;
+mod i18n;
 mod net;
 mod scan;
 mod server;
@@ -82,6 +83,8 @@ fn main() {
 
     // 記下 exe 的位置，並刪掉上次更新或退版留下的舊版 exe
     update::init();
+    // 後端訊息的語言：設定檔裡選過的，或第一次啟動時跟著 Windows 的顯示語言
+    i18n::set(settings::Settings::load().effective_lang());
     // 右鍵選單已經裝好時，把選單文字更新成新的名稱（「以深潛檢視」）
     shell::refresh_menu_text();
 

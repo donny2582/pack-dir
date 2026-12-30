@@ -4,11 +4,13 @@
 // 使用者切換主題時，新主題的畫面像海浪一樣掃過去（View Transitions；換成夜間由左往右、換成日間由右往左）。
 import { state } from './state.js';
 import { $, api, toast, reduceMotion } from './util.js';
+import { t } from './i18n.js';
 
 /** Windows 的「應用程式模式」是不是淺色 */
 const lightQuery = matchMedia('(prefers-color-scheme: light)');
+/** 主題的名稱（中文原文，顯示時用 t() 翻譯） */
 const THEME_NAME = { light: '日間', dark: '夜間', system: '跟隨系統' };
-/** 文字大小的 5 段：代碼 → [名稱, 倍率]（代碼與後端 settings.rs 的 TEXT_SIZES 相同） */
+/** 文字大小的 5 段：代碼 → [名稱（中文原文）, 倍率]（代碼與後端 settings.rs 的 TEXT_SIZES 相同） */
 const SIZES = { s: ['小', 0.9], m: ['標準', 1], l: ['大', 1.15], xl: ['特大', 1.3], xxl: ['超大', 1.5] };
 const SIZE_ORDER = ['s', 'm', 'l', 'xl', 'xxl'];
 
@@ -46,19 +48,24 @@ function updateUi() {
     b.setAttribute('aria-pressed', on);
   });
   const i = SIZE_ORDER.indexOf(size);
-  const [name, scale] = SIZES[size];
+  const name = t(SIZES[size][0]), scale = SIZES[size][1];
   const label = $('#dSizeName');
   if (label) label.textContent = `${name} ${Math.round(scale * 100)}%`;
   document.querySelectorAll('#dDots button').forEach((b, k) => {
     b.classList.toggle('fill', k <= i);
     b.setAttribute('aria-pressed', k === i);
+    const [n, sc] = SIZES[SIZE_ORDER[k]];
+    b.title = `${t(n)} ${Math.round(sc * 100)}%`;
+    b.setAttribute('aria-label', t('文字{name}', { name: t(n) }));
   });
   $('#dDown')?.classList.toggle('end', i === 0);
   $('#dUp')?.classList.toggle('end', i === SIZE_ORDER.length - 1);
   const btn = $('#dispBtn');
   if (btn) {
     const actual = actualTheme();
-    btn.title = `顯示設定：${THEME_NAME[theme]}${theme === 'system' ? `（目前是${THEME_NAME[actual]}）` : ''}、文字${name}`;
+    btn.title = theme === 'system'
+      ? t('顯示設定：跟隨系統（目前是{actual}）、文字{size}', { actual: t(THEME_NAME[actual]), size: name })
+      : t('顯示設定：{theme}、文字{size}', { theme: t(THEME_NAME[theme]), size: name });
   }
 }
 
@@ -93,7 +100,7 @@ export function stepTextSize(delta, toastIt = true) {
   const i = SIZE_ORDER.indexOf(size);
   const next = delta === 0 ? 'm' : SIZE_ORDER[Math.max(0, Math.min(SIZE_ORDER.length - 1, i + delta))];
   setTextSize(next, true);
-  if (toastIt) toast(`文字大小：${SIZES[next][0]}（${Math.round(SIZES[next][1] * 100)}%）`);
+  if (toastIt) toast(t('文字大小：{name}（{pct}%）', { name: t(SIZES[next][0]), pct: Math.round(SIZES[next][1] * 100) }));
 }
 
 /** 選單是否開著（main.js 的 Esc 處理用） */
@@ -122,8 +129,7 @@ export function initDisplay() {
   // 文字大小：A−／A＋ 一次一段；中間的 5 個圓點可以直接點選
   $('#dDown').onclick = () => stepTextSize(-1, false);
   $('#dUp').onclick = () => stepTextSize(1, false);
-  $('#dDots').innerHTML = SIZE_ORDER.map(k =>
-    `<button data-size="${k}" title="${SIZES[k][0]} ${Math.round(SIZES[k][1] * 100)}%" aria-label="文字${SIZES[k][0]}"></button>`).join('');
+  $('#dDots').innerHTML = SIZE_ORDER.map(k => `<button data-size="${k}"></button>`).join(''); // 提示文字在 updateUi 填
   document.querySelectorAll('#dDots button').forEach(b => { b.onclick = () => setTextSize(b.dataset.size, true); });
   $('#dReset').onclick = () => { setTheme('system', true); setTextSize('m', true); };
   // 點選單以外的地方就關閉
@@ -133,6 +139,8 @@ export function initDisplay() {
   lightQuery.addEventListener('change', () => { if (theme === 'system') applyTheme(true); });
   // 視窗大小改變：重新量右上角，開著的選單也跟著移到「Aa」按鈕下方，不會被切掉
   addEventListener('resize', () => { measureCorner(); if (isDispMenuOpen()) openMenu(); });
+  // 切換語言：選單上的文字大小名稱、圓點與「Aa」的提示跟著換；右上角的寬度也重新量
+  addEventListener('langchange', () => { updateUi(); measureCorner(); });
   applyTheme(false);
   applySize();
 }

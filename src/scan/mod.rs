@@ -135,7 +135,7 @@ pub struct Tree {
 pub fn scan_tree(p: &ScanParams, prog: &Progress) -> Result<Tree, ScanError> {
     // 先確認根目錄讀得到，才能給使用者明確的錯誤訊息
     if let Err(e) = std::fs::read_dir(&p.root) {
-        return Err(ScanError::Failed(format!("無法讀取資料夾：{}\n（{e}）", p.root.display())));
+        return Err(ScanError::Failed(crate::trf!("無法讀取資料夾：{}\n（{e}）", "Cannot read the folder: {}\n({e})", p.root.display())));
     }
     let excludes: Vec<String> = p.excludes.iter().map(|x| x.to_lowercase()).collect();
     // 根目錄的名稱；磁碟機根目錄（C:\）沒有 file_name，就用整個路徑

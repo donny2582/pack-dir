@@ -5,6 +5,7 @@ import { loadData } from './viz.js';
 import { hideTip } from './interact.js';
 import { setTheme, setTextSize, measureCorner } from './display.js';
 import { applyTimeSettings } from './timeline.js';
+import { t, setLang } from './i18n.js';
 
 /** 切換畫面：'setup' | 'scanning' | 'viz'（圖表在最底層，另外兩個是蓋在上面的全螢幕層） */
 export function showScreen(name) {
@@ -24,9 +25,10 @@ export function fillSetup() {
   if (init.version) {
     $('#about .av').textContent = 'v' + init.version;
     $('#about .aa').textContent = init.author ? 'author: ' + init.author : '';
-    document.querySelector('.brand').title = '深潛 DeepDive v' + init.version;
+    document.querySelector('.brand').title = t('深潛 DeepDive v{v}', { v: init.version });
     measureCorner(); // 文字變了，重新量右上角的寬度
   }
+  setLang(init.lang, false);               // 介面語言（設定檔裡記住的，或第一次啟動時跟著 Windows 的顯示語言）
   setTheme(s.theme || 'system', false);   // 套用設定檔裡記住的主題
   setTextSize(s.textSize || 'm', false);  // 與文字大小
   applyTimeSettings(s);                   // 時間模式、時間軸尺度、發光天數
@@ -71,7 +73,7 @@ function gatherOptions() {
 export async function startScan(pathArg) {
   if (state.dead) return;
   const path = String(pathArg != null ? pathArg : $('#inPath').value).trim();
-  if (!path) { setupErr('請輸入資料夾路徑。'); showScreen('setup'); return; }
+  if (!path) { setupErr(t('請輸入資料夾路徑。')); showScreen('setup'); return; }
   setupErr('');
   $('#btnStart').disabled = true; // 避免連按送出好幾次
   try {
@@ -82,7 +84,7 @@ export async function startScan(pathArg) {
     prevTotal = same ? (state.data.files || 0) + (state.data.dirs || 0) : 0;
     scanT0 = performance.now();
     if (r.recent) renderRecent(r.recent);
-    $('#scanCount').textContent = '正在掃描…';
+    $('#scanCount').textContent = t('正在掃描…');
     $('#scanCur').textContent = r.path;
     $('#scanWarn').textContent = '';
     showScreen('scanning');
@@ -103,18 +105,18 @@ let prevTotal = 0; // 同一個資料夾上次掃描的項目數；有的話就�
 function showScanStats(count) {
   if (!scanT0) scanT0 = performance.now(); // 從右鍵選單啟動時，掃描在頁面開好之前就開始了
   const sec = (performance.now() - scanT0) / 1000;
-  const used = `已用 ${sec.toFixed(1)} 秒`;
+  const used = t('已用 {sec} 秒', { sec: sec.toFixed(1) });
   if (prevTotal > 0 && count > 0) {
     const pct = Math.min(99, Math.round(count / prevTotal * 100));
     const left = Math.max(0, Math.round(sec * (prevTotal - count) / count));
     $('#scanPct').textContent = pct + '%';
     // 剛開始的 1 秒速度還不穩，先不估剩餘時間
-    const rest = count >= prevTotal || (sec >= 1 && left < 1) ? '快完成了' : sec >= 1 ? `還要約 ${left} 秒` : '';
-    $('#scanStats').textContent = [`約 ${pct}%`, rest, used].filter(Boolean).join(' · ');
+    const rest = count >= prevTotal || (sec >= 1 && left < 1) ? t('快完成了') : sec >= 1 ? t('還要約 {n} 秒', { n: left }) : '';
+    $('#scanStats').textContent = [t('約 {pct}%', { pct }), rest, used].filter(Boolean).join(' · ');
   } else {
     $('#scanPct').textContent = '';
     const rate = sec > 0.3 ? Math.round(count / sec / 10) * 10 : 0;
-    $('#scanStats').textContent = used + (rate ? ` · 每秒約 ${nf.format(rate)} 個` : '');
+    $('#scanStats').textContent = used + (rate ? t(' · 每秒約 {n} 個', { n: nf.format(rate) }) : '');
   }
 }
 
@@ -133,16 +135,16 @@ export async function pollProgress() {
   catch (_) { if (!state.dead) pollTimer = setTimeout(pollProgress, 1000); return; }
 
   if (p.status === 'running') {
-    $('#scanCount').textContent = '已掃描 ' + nf.format(p.count) + ' 個項目';
+    $('#scanCount').textContent = t('已掃描 {n} 個項目', { n: nf.format(p.count) });
     showScanStats(p.count);
     if (p.current) $('#scanCur').textContent = tail(p.current, 80);
     const lim = (state.init && state.init.displayLimit) || 30000;
     $('#scanWarn').textContent = p.count > lim
-      ? `項目很多（超過 ${nf.format(lim)} 個），完成後會自動合併較小的項目。也可以按「取消」，縮小範圍或降低深度。`
+      ? t('項目很多（超過 {n} 個），完成後會自動合併較小的項目。也可以按「取消」，縮小範圍或降低深度。', { n: nf.format(lim) })
       : '';
     pollTimer = setTimeout(pollProgress, 250);
   } else if (p.status === 'done') {
-    $('#scanCount').textContent = '正在繪製…';
+    $('#scanCount').textContent = t('正在繪製…');
     resetScanStats();
     try {
       const data = await api('result');
@@ -152,12 +154,12 @@ export async function pollProgress() {
       loadData(data);
       showScreen('viz');
     } catch (e) {
-      setupErr('讀取掃描結果失敗：' + e.message);
+      setupErr(t('讀取掃描結果失敗：{msg}', { msg: e.message }));
       showScreen('setup');
     }
   } else if (p.status === 'error') {
     resetScanStats();
-    setupErr(p.error || '掃描失敗。');
+    setupErr(p.error || t('掃描失敗。'));
     showScreen('setup');
   } else {
     resetScanStats();
@@ -174,4 +176,8 @@ export function initSetup() {
   });
   $('#btnCancel').onclick = () => { api('cancel', {}).catch(() => { }); };
   $('#btnBack').onclick = () => showScreen('viz');
+  // 切換語言：左上角品牌名稱的滑鼠提示（「深潛 DeepDive v0.2.0」）跟著換
+  addEventListener('langchange', () => {
+    if (state.init && state.init.version) document.querySelector('.brand').title = t('深潛 DeepDive v{v}', { v: state.init.version });
+  });
 }

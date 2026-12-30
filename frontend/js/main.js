@@ -18,6 +18,7 @@
 //   display.js   「Aa」顯示設定：外觀主題（日間、夜間、跟隨系統）與文字大小
 //   dialog.js    確認框（取代瀏覽器內建的 confirm()）
 //   help.js      操作說明（右上角的「?」或按 ?）：畫面與滑鼠、快捷鍵兩頁
+//   i18n.js      介面語言（中文／English）：t() 翻譯、右上角的地球按鈕
 import { state, TOKEN } from './state.js';
 import { $, api } from './util.js';
 import { startLifecycle, markDead } from './lifecycle.js';
@@ -34,8 +35,11 @@ import { isCrumbMenuOpen, closeCrumbMenu, initLegend } from './chrome.js';
 import { hasFilter, clearFilter } from './filter.js';
 import { initTimeline, isTimeMenuOpen, closeTimeMenu } from './timeline.js';
 import { initHelp, isHelpOpen, helpKey, toggleHelp } from './help.js';
+import { t, initI18n, initLangMenu, isLangMenuOpen, closeLangMenu } from './i18n.js';
 
-// 各模組綁定自己的按鈕與事件
+// 先記下 index.html 裡的固定文字（切換語言時要換掉），再讓各模組綁定自己的按鈕與事件
+initI18n();
+initLangMenu();
 initDisplay();
 initDialog();
 initSetup();
@@ -69,9 +73,9 @@ addEventListener('keydown', e => {
   }
   // 操作說明開著時：只處理它自己的按鍵（Esc／? 關閉、←→ 換頁）
   if (isHelpOpen()) { helpKey(e); return; }
-  // 小選單（「Aa」顯示設定、路徑列的「…」、時間軸的快速選項）開著時，Esc 只關選單
-  if (e.key === 'Escape' && (isDispMenuOpen() || isCrumbMenuOpen() || isTimeMenuOpen())) {
-    closeDispMenu(); closeCrumbMenu(); closeTimeMenu(); return;
+  // 小選單（語言、「Aa」顯示設定、路徑列的「…」、時間軸的快速選項）開著時，Esc 只關選單
+  if (e.key === 'Escape' && (isLangMenuOpen() || isDispMenuOpen() || isCrumbMenuOpen() || isTimeMenuOpen())) {
+    closeLangMenu(); closeDispMenu(); closeCrumbMenu(); closeTimeMenu(); return;
   }
   if (isBrowserOpen()) { if (e.key === 'Escape') closeBrowser(); return; }
   if (isVersionOpen()) { if (e.key === 'Escape') closeVersion(); return; }
@@ -103,12 +107,12 @@ addEventListener('keydown', e => {
 async function boot() {
   onResize();
   if (!TOKEN) {
-    markDead('網址缺少存取權杖。請使用 circle_viz.exe 自動開啟的分頁，不要手動輸入網址。');
+    markDead(t('網址缺少存取權杖。請使用 circle_viz.exe 自動開啟的分頁，不要手動輸入網址。'));
     return;
   }
   startLifecycle();
   try { state.init = await api('init'); }
-  catch (e) { markDead('無法連線到 circle_viz：' + e.message); return; }
+  catch (e) { markDead(t('無法連線到 circle_viz：{msg}', { msg: e.message })); return; }
   fillSetup();
   if (state.init.error) setupErr(state.init.error); // 例如右鍵選單傳進來的路徑不存在
   // 從右鍵選單啟動時後端已經在掃描（或已掃完、或是按了 F5）：直接進進度畫面

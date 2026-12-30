@@ -5,11 +5,12 @@ import { colorFor, extOf } from './colors.js';
 import { zoomTo } from './viz.js';
 import { toggleExts, previewExts, clearExtFilter, onFilterChange, inTime, hasFilter } from './filter.js';
 import { toggleTimeMode, timeLabel, updateTimeline } from './timeline.js';
+import { t } from './i18n.js';
 
 /** 圖例標題上的「時間」開關（海浪圖示＋文字，和「Aa」選單的膠囊按鈕同一種樣子） */
 const timeToggle = () =>
-  `<button class="ttgl" aria-pressed="${state.timeOn}" title="時間模式：下方的時間軸、最近改過的檔案發光、資料夾水溫">` +
-  `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12q2.5-4 5 0t5 0t5 0t5 0"/></svg>時間</button>`;
+  `<button class="ttgl" aria-pressed="${state.timeOn}" title="${t('時間模式：下方的時間軸、最近改過的檔案發光、資料夾水溫')}">` +
+  `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12q2.5-4 5 0t5 0t5 0t5 0"/></svg>${t('時間')}</button>`;
 
 /**
  * 路徑列：根目錄 › … › 目前的資料夾，每一段都可以點回那一層（根目錄只顯示名稱，完整路徑在滑鼠提示裡）。
@@ -39,7 +40,7 @@ export function renderCrumbs() {
           const b = document.createElement('button');
           b.className = 'more';
           b.textContent = '…';
-          b.title = '摺疊的層級：' + folded.map(x => x.data.n).join(' › ');
+          b.title = t('摺疊的層級：') + folded.map(x => x.data.n).join(' › ');
           b.onclick = e => { e.stopPropagation(); openCrumbMenu(b, folded); };
           nav.appendChild(b);
         }
@@ -98,14 +99,16 @@ export function updateChrome() {
   // 左下統計：在根目錄時顯示全部；放大到子資料夾時顯示「這個資料夾｜全部」
   const fd = focus.data;
   let html = focus === root
-    ? `共 ${nf.format(data.files)} 個檔案 · ${nf.format(data.dirs)} 個資料夾 · ${fmtSize(data.total)}`
-    : `${esc(fd.n)}：${nf.format(fd.f || 0)} 個檔案 · ${fmtSize(fd.s)}　｜　全部：${nf.format(data.files)} 個檔案 · ${fmtSize(data.total)}`;
-  html += ` · 掃描 ${(data.elapsedMs / 1000).toFixed(1)} 秒`;
+    ? t('共 {files} 個檔案 · {dirs} 個資料夾 · {size}', { files: nf.format(data.files), dirs: nf.format(data.dirs), size: fmtSize(data.total) })
+    : t('{name}：{files} 個檔案 · {size}　｜　全部：{all} 個檔案 · {total}', {
+      name: esc(fd.n), files: nf.format(fd.f || 0), size: fmtSize(fd.s), all: nf.format(data.files), total: fmtSize(data.total),
+    });
+  html += t(' · 掃描 {sec} 秒', { sec: (data.elapsedMs / 1000).toFixed(1) });
   if (data.aggregated) {
-    html += '<br><span class="note">項目過多：已依大小優先展開，較小的項目已合併、未展開的資料夾已收合（點一下可單獨重新掃描）。</span>';
+    html += '<br><span class="note">' + t('項目過多：已依大小優先展開，較小的項目已合併、未展開的資料夾已收合（點一下可單獨重新掃描）。') + '</span>';
   }
   if (data.truncated) {
-    html += `<br><span class="note">已達掃描上限 ${nf.format((init && init.hardLimit) || 300000)} 個項目，結果不完整。請縮小範圍或降低深度。</span>`;
+    html += '<br><span class="note">' + t('已達掃描上限 {n} 個項目，結果不完整。請縮小範圍或降低深度。', { n: nf.format((init && init.hardLimit) || 300000) }) + '</span>';
   }
   $('#stats').innerHTML = html;
 
@@ -119,7 +122,7 @@ let legendExts = [];
 let suppressKey = null;
 
 /** 副檔名在畫面上的寫法 */
-const extLabel = e => e ? '.' + esc(e) : '（無副檔名）';
+const extLabel = e => e ? '.' + esc(e) : t('（無副檔名）');
 
 /**
  * 右下角的圖例：目前焦點底下各副檔名的數量與大小（前 12 名，其餘合併成「其他 N 種」）。
@@ -157,22 +160,22 @@ function updateLegend() {
     const k = legendExts.push(exts) - 1;
     const sel = exts.every(e => flt.has(e));
     const cls = (sel ? ' on' : on ? ' off' : '') + extra;
-    return `<button class="row${cls}" data-k="${k}" aria-pressed="${sel}" title="${sel ? '按一下：取消篩選這一種' : '按一下：篩選，只突顯這一種'}">` +
+    return `<button class="row${cls}" data-k="${k}" aria-pressed="${sel}" title="${sel ? t('按一下：取消篩選這一種') : t('按一下：篩選，只突顯這一種')}">` +
       `<span class="sw" style="background:${color}"></span><span class="ext">${label}</span>` +
       `<span class="num">${num}</span><span class="ck" aria-hidden="true">${sel ? '✓' : ''}</span></button>`;
   };
   const num = (c, s) => `${nf.format(c)} · ${fmtSize(s)}`;
   let html = on
-    ? `<h4 title="按一下收合／展開"><span>篩選中：${nf.format(flt.size)} 種 ▾</span><span class="hbtns">` +
-      `<button class="fclear" title="取消副檔名的篩選">全部顯示 ✕</button>${timeToggle()}</span></h4>`
-    : `<h4 title="按一下收合／展開"><span>副檔名（${state.mode === 'count' ? '依檔案數' : '依大小'}）▾</span>` +
+    ? `<h4 title="${t('按一下收合／展開')}"><span>${t('篩選中：{n} 種 ▾', { n: nf.format(flt.size) })}</span><span class="hbtns">` +
+      `<button class="fclear" title="${t('取消副檔名的篩選')}">${t('全部顯示 ✕')}</button>${timeToggle()}</span></h4>`
+    : `<h4 title="${t('按一下收合／展開')}"><span>${state.mode === 'count' ? t('副檔名（依檔案數）▾') : t('副檔名（依大小）▾')}</span>` +
       `<span class="hbtns">${timeToggle()}</span></h4>`;
   for (const a of top) html += row([a.e], colorFor(a.e), extLabel(a.e), num(a.c, a.s));
   if (rest.length) {
-    html += row(rest.map(a => a.e), '#484f58', `其他 ${rest.length} 種`,
+    html += row(rest.map(a => a.e), '#484f58', t('其他 {n} 種', { n: rest.length }),
       num(rest.reduce((x, a) => x + a.c, 0), rest.reduce((x, a) => x + a.s, 0)));
   }
-  for (const e of flt) if (!present.has(e)) html += row([e], colorFor(e), extLabel(e), '這層沒有', ' none');
+  for (const e of flt) if (!present.has(e)) html += row([e], colorFor(e), extLabel(e), t('這層沒有'), ' none');
   lg.innerHTML = html;
 }
 
@@ -187,7 +190,7 @@ function renderFilterNote() {
   if (!hasFilter()) return;
   const flt = state.filter;
   const parts = [];
-  if (flt.size) parts.push([...flt].slice(0, 3).map(extLabel).join('、') + (flt.size > 3 ? ` 等 ${nf.format(flt.size)} 種` : ''));
+  if (flt.size) parts.push([...flt].slice(0, 3).map(extLabel).join(t('、')) + (flt.size > 3 ? t(' 等 {n} 種', { n: nf.format(flt.size) }) : ''));
   const tl = state.timeOn ? timeLabel() : '';
   if (tl) parts.push(esc(tl));
   let c = 0, s = 0, tc = 0, ts = 0;
@@ -199,11 +202,11 @@ function renderFilterNote() {
   const el = document.createElement('span');
   el.className = 'fnote';
   if (!c) {
-    el.innerHTML = `篩選：${parts.join(' ＋ ')} · 這層沒有符合的檔案`;
+    el.innerHTML = t('篩選：{parts} · 這層沒有符合的檔案', { parts: parts.join(t(' ＋ ')) });
   } else {
     const pct = state.mode === 'count' ? c / (tc || 1) * 100 : s / (ts || 1) * 100;
-    const p = pct >= 99.5 ? '100' : pct < 1 ? '不到 1' : String(Math.round(pct));
-    el.innerHTML = `篩選：${parts.join(' ＋ ')} · ${nf.format(c)} 個檔案 · ${fmtSize(s)}（佔這層 ${p}%）`;
+    const p = pct >= 99.5 ? '100' : pct < 1 ? t('不到 1') : String(Math.round(pct));
+    el.innerHTML = t('篩選：{parts} · {n} 個檔案 · {size}（佔這層 {p}%）', { parts: parts.join(t(' ＋ ')), n: nf.format(c), size: fmtSize(s), p });
   }
   st.appendChild(el);
 }
@@ -231,4 +234,6 @@ export function initLegend() {
   lg.addEventListener('mouseleave', () => { suppressKey = null; previewExts(null); });
   // 選取的副檔名變了才重畫圖例與統計（只有預覽變了時不重畫）
   onFilterChange(selChanged => { if (selChanged && state.focus) updateLegend(); });
+  // 切換語言：路徑列、統計、圖例、時間軸都重畫
+  addEventListener('langchange', () => { if (state.focus && state.data) updateChrome(); });
 }

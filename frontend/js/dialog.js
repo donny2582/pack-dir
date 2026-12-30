@@ -1,5 +1,6 @@
 // 確認框：取代瀏覽器內建的 confirm()，樣式跟著日間／夜間主題，按鈕文字也可以寫清楚（例如「開啟」「重新掃描」）。
 import { $ } from './util.js';
+import { t } from './i18n.js';
 
 let resolver = null; // 目前開著的確認框要回報結果的函式
 
@@ -22,7 +23,7 @@ function finish(ok) {
  */
 export function askConfirm(opts) {
   finish(false); // 已經有一個開著：先當成取消
-  const { title = '確認', message = '', ok = '確定', cancel = '取消', danger = false, focusCancel = false } = opts || {};
+  const { title = t('確認'), message = '', ok = t('確定'), cancel = t('取消'), danger = false, focusCancel = false } = opts || {};
   $('#cTitle').textContent = title;
   $('#cMsg').textContent = message;
   $('#cOk').textContent = ok;

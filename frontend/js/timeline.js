@@ -12,14 +12,15 @@ import { state, KIND } from './state.js';
 import { $, nf, fmtSize, fmtDate, esc, api } from './util.js';
 import { setTimeRange, refreshFilter, tempLabels, onFilterChange } from './filter.js';
 import { refreshOverlay } from './viz.js';
+import { t } from './i18n.js';
 
 const DAY = 86400;
-/** 快速選項：[名稱, 較新的一端距今幾天, 較舊的一端距今幾天]（Infinity = 不限多舊） */
+/** 快速選項：[名稱（中文原文，顯示時用 t() 翻譯）, 較新的一端距今幾天, 較舊的一端距今幾天]（Infinity = 不限多舊） */
 const PRESETS = [
   ['一週內', 0, 7], ['一個月內', 0, 30], ['半年內', 0, 180],
   ['超過一年沒動', 365, Infinity], ['超過三年沒動', 1095, Infinity],
 ];
-/** 刻度：[距今幾天, 文字]；放不下時（和右邊的刻度太近）略過 */
+/** 刻度：[距今幾天, 文字（中文原文）]；放不下時（和右邊的刻度太近）略過 */
 const TICKS = [[0, '今天'], [1, '1 天'], [3, '3 天'], [7, '1 週'], [14, '2 週'], [30, '1 個月'], [90, '3 個月'],
   [180, '半年'], [365, '1 年'], [730, '2 年'], [1095, '3 年'], [1825, '5 年'], [3650, '10 年'], [7300, '20 年']];
 /** 地形區的高度（px）；下方刻度文字的高度跟著「Aa」的文字大小放大 */
@@ -65,7 +66,7 @@ function AGE(x) {
 
 /** 時間範圍的文字：「2023/03/02 ～ 2023/09/18」（不限多舊是「最早」，一直到現在是「今天」） */
 function rangeText(r) {
-  return `${r[0] > 0 ? fmtDate(r[0]) : '最早'} ～ ${r[1] === Infinity ? '今天' : fmtDate(r[1])}`;
+  return t('{a} ～ {b}', { a: r[0] > 0 ? fmtDate(r[0]) : t('最早'), b: r[1] === Infinity ? t('今天') : fmtDate(r[1]) });
 }
 
 /** 目前框選範圍的名稱（快速選項的名稱或日期範圍；左下統計的篩選那一行用） */
@@ -154,7 +155,7 @@ function drawTicks() {
     if (a > maxAge) break;
     const x = X(a);
     if (last - x < 46) continue;
-    add(x, label, a === 0 ? 'end' : 'middle');
+    add(x, t(label), a === 0 ? 'end' : 'middle');
     last = x;
   }
   if (last > 80) add(0, fmtDate(state.now - maxAge * DAY, true), 'start');
@@ -194,17 +195,17 @@ function drawSelection(moveBrush = true) {
 /** 上方那一列：快速選項的文字、這段時間的檔案數、水溫說明、尺度、發光天數 */
 function updateBar() {
   const r = state.timeRange;
-  $('#tPreset').textContent = (r ? state.timePreset || rangeText(r) : '全部時間') + ' ▾';
+  $('#tPreset').textContent = (r ? (state.timePreset ? t(state.timePreset) : rangeText(r)) : t('全部時間')) + ' ▾';
   if (r) {
     let c = 0, s = 0;
     for (const f of files) if (f.t >= r[0] && f.t <= r[1]) { c++; s += f.s; }
-    $('#tSum').textContent = `這段時間 ${nf.format(c)} 個檔案 · ${fmtSize(s)}`;
+    $('#tSum').textContent = t('這段時間 {n} 個檔案 · {size}', { n: nf.format(c), size: fmtSize(s) });
   } else {
-    $('#tSum').textContent = '在地形上拖拉，框選一段時間';
+    $('#tSum').textContent = t('在地形上拖拉，框選一段時間');
   }
-  $('#tKey').innerHTML = '<span class="tkl">水溫</span>' +
+  $('#tKey').innerHTML = `<span class="tkl">${t('水溫')}</span>` +
     tempLabels().map((l, i) => `<span class="tki"><i class="tk${3 - i}"></i>${esc(l)}</span>`).join('');
-  $('#tScale').textContent = (state.timeScale === 'lin' ? '等比例' : '近期放大') + ' ⇄';
+  $('#tScale').textContent = (state.timeScale === 'lin' ? t('等比例') : t('近期放大')) + ' ⇄';
   $('#tGlow').value = String(state.glowDays);
 }
 
@@ -241,9 +242,9 @@ function showTip(x) {
   if (!b) return;
   const older = state.now - AGE(b.x0) * DAY, newer = state.now - AGE(b.x1) * DAY;
   const month = (newer - older) / DAY > 45; // 一格超過一個半月時只寫到月份
-  const a = fmtDate(older, month), z = b.x1 >= W - 0.5 ? '今天' : fmtDate(newer, month);
-  const when = a === z ? a : `${a} ～ ${z}`;
-  tip.textContent = b.c ? `${when} · ${nf.format(b.c)} 個檔案 · ${fmtSize(b.s)}` : `${when} · 沒有檔案`;
+  const a = fmtDate(older, month), z = b.x1 >= W - 0.5 ? t('今天') : fmtDate(newer, month);
+  const when = a === z ? a : t('{a} ～ {b}', { a, b: z });
+  tip.textContent = b.c ? t('{when} · {n} 個檔案 · {size}', { when, n: nf.format(b.c), size: fmtSize(b.s) }) : t('{when} · 沒有檔案', { when });
   tip.classList.add('show');
   const tw = tip.offsetWidth, cx = (b.x0 + b.x1) / 2;
   tip.style.left = Math.max(0, Math.min(W - tw, cx - tw / 2)) + 'px';
@@ -276,7 +277,7 @@ function openTimeMenu() {
   m.textContent = '';
   for (const p of [...PRESETS, null]) {
     const b = document.createElement('button');
-    b.textContent = p ? p[0] : '全部時間';
+    b.textContent = p ? t(p[0]) : t('全部時間');
     const cur = p ? state.timePreset === p[0] : !state.timeRange;
     if (cur) b.className = 'on';
     b.onclick = () => { closeTimeMenu(); applyPreset(p); };
@@ -340,12 +341,18 @@ export function initTimeline() {
     folded = !folded;
     $('#tdock').classList.toggle('fold', folded);
     $('#tFold').textContent = folded ? '⌃' : '⌄';
-    $('#tFold').title = folded ? '展開時間軸' : '收起時間軸';
+    $('#tFold').title = folded ? t('展開時間軸') : t('收起時間軸');
     $('#tFold').setAttribute('aria-label', $('#tFold').title);
     $('#tFold').setAttribute('aria-expanded', String(!folded));
     if (!folded) requestAnimationFrame(updateTimeline);
   };
   addEventListener('textsizechange', updateTimeline); // 「Aa」改了文字大小：刻度文字的高度跟著變
+  // 切換語言：上方那一列、刻度與收起按鈕的提示跟著換（時間軸本身由 chrome.js 的 updateChrome 重畫）
+  addEventListener('langchange', () => {
+    $('#tFold').title = folded ? t('展開時間軸') : t('收起時間軸');
+    $('#tFold').setAttribute('aria-label', $('#tFold').title);
+    if (state.timeOn && !state.focus) updateBar();
+  });
   // 時間軸的寬度改變（視窗大小）：重畫
   let w0 = 0;
   new ResizeObserver(() => {
