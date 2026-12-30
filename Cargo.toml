@@ -1,0 +1,28 @@
+# Rust 專案設定。編譯：cargo build --release → target\release\circle_viz.exe
+# 專案根目錄的 build.rs 會被 cargo 自動執行（把 assets\app.ico 嵌進 exe 當圖示）。
+
+[package]
+name = "circle_viz"          # 產出的 exe 名稱
+version = "0.1.0"            # 版本號：顯示在畫面右上角、--version、exe 的檔案資訊
+authors = ["XiangYun"]       # 作者：顯示在畫面右上角
+edition = "2021"
+description = "Windows 專用、100% 離線運作的資料夾圓圈架構圖"
+publish = false              # 不發佈到 crates.io
+
+# 注意：Cargo.lock 把 walkdir 間接依賴的 windows-sys 固定在 0.59。
+# 0.61 起在 GNU 工具鏈上需要額外的 dlltool.exe（不在 PATH 上會編譯失敗），
+# 所以請不要執行不帶參數的 `cargo update`；若不小心更新了，執行：
+#   cargo update -p windows-sys --precise 0.59.0
+[dependencies]
+walkdir = "2.5"      # 走訪資料夾（可設定深度、不追蹤符號連結）
+tiny_http = "0.12"   # 極簡的同步 HTTP 伺服器（只綁 127.0.0.1）
+serde = { version = "1", features = ["derive"] }   # 設定檔與 API 請求的 JSON 序列化／反序列化
+serde_json = "1"
+# Win32 API（ShellExecute、登錄檔、ICU 等）都在 src\win.rs、src\fuzzy\icu.rs 直接宣告，不另外加套件。
+
+# release 版的最佳化設定：讓單一 exe 盡量小
+[profile.release]
+opt-level = "z"     # 以檔案大小為優先（改成 3 速度約快一倍，exe 約大 0.2 MB）
+lto = true          # 連結時跨 crate 最佳化，去掉用不到的程式碼
+codegen-units = 1   # 單一編譯單元，最佳化效果較好（編譯較慢）
+strip = true        # 移除除錯符號

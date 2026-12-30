@@ -1,0 +1,5 @@
+# cargo 的編譯產出（debug／release 的 exe 與中間檔），可以隨時重新產生
+/target
+
+# 放給右鍵選單使用的 exe（從 target\release 複製過來），同樣是編譯產出
+/dist

@@ -1,0 +1,846 @@
+# circle_viz：資料夾圓圈架構圖
+
+Windows 專用、100% 離線運作的單檔工具（約 1 MB）。以 D3.js Circle Packing 把資料夾畫成圓圈圖，依副檔名配色。
+
+作者：XiangYun · 原始碼：<https://github.com/donny2582/pack-dir> · [下載最新版](https://github.com/donny2582/pack-dir/releases/latest)
+
+## <a id="toc"></a>目錄
+
+- [下載、更新與退版](#download)
+- [編譯](#build)
+- [專案結構](#structure)
+- [更換 exe 圖示](#icon)
+- [使用](#usage)
+  - [模糊搜尋](#search)
+- [檔案總管右鍵選單](#context-menu)
+- [版本號](#version)
+- [程式架構與資料結構](#arch)
+  - [1. 整體運作流程](#flow)
+  - [2. 後端模組（src/）](#backend)：
+    [main](#be-main) · [config](#be-config) · [cli](#be-cli) · [settings](#be-settings) · [app](#be-app) ·
+    [scan](#be-scan) · [fuzzy](#be-fuzzy) · [server](#be-server) · [api](#be-api) · [web](#be-web) ·
+    [shell](#be-shell) · [win](#be-win) · [util](#be-util) · [build.rs 與圖示](#be-build) · [更新與發佈腳本](#be-tools)
+  - [3. HTTP API](#api)
+  - [4. 資料格式](#formats)：
+    [掃描結果](#fmt-result) · [節點種類](#fmt-kind) · [設定檔](#fmt-settings) · [搜尋結果](#fmt-search)
+  - [5. 前端模組（frontend/）](#frontend)：
+    [state.js](#fe-state) · [各模組的函式](#fe-modules) · [畫面圖層](#fe-layers)
+  - [6. 安全機制](#security)
+  - [7. 自動結束的規則](#lifecycle)
+  - [8. 常見修改要動哪裡](#howto)
+
+## <a id="download"></a>下載、更新與退版
+
+**下載**：到 [Releases](https://github.com/donny2582/pack-dir/releases) 下載 `circle_viz.exe`，放到任何資料夾（例如 `C:\Tools\circle_viz\`）就能用，不需要安裝。
+想在資料夾上按右鍵開啟，在 exe 所在的位置執行一次 `circle_viz.exe --install`（見〈[檔案總管右鍵選單](#context-menu)〉）。
+
+**更新或退回舊版**：執行 `tools\update.cmd`（或 `tools\update.ps1`）。它會列出 GitHub 上所有版本，輸入編號就會下載並取代目前的 exe：
+
+```
+目前安裝：v0.1.0　位置：C:\...\dist\circle_viz.exe
+可用的版本：
+  [1] v0.2.0     2027-01-15 （最新）
+  [2] v0.1.0     2026-12-30 （目前安裝）
+輸入要安裝的版本編號（Enter = 最新版，q = 取消）:
+```
+
+```powershell
+.\tools\update.ps1                    # 顯示清單、輸入編號（選比較舊的版本就是退版）
+.\tools\update.ps1 -List              # 只列出版本
+.\tools\update.ps1 -Version v0.1.0    # 直接安裝指定版本
+.\tools\update.ps1 -Target C:\Tools\circle_viz\circle_viz.exe   # 指定要更新哪一個 exe
+```
+
+- `circle_viz.exe` 本身完全不連網路，只有執行這個腳本時才會連到 GitHub。
+- 下載後會比對 GitHub 提供的檔案大小與 SHA-256，不符就取消，不會換掉原本的 exe。
+- 程式正在執行時無法取代，請先關掉它的瀏覽器分頁（約 5 秒後程式會自動結束）。
+- 沒有指定 `-Target` 時，依序找「和腳本同一個資料夾的 circle_viz.exe」、「`..\dist\circle_viz.exe`」。
+- 如果 PowerShell 擋下腳本（執行原則），用 `update.cmd`，或執行 `powershell -ExecutionPolicy Bypass -File tools\update.ps1`。
+
+[↑ 回到目錄](#toc)
+
+## <a id="build"></a>編譯
+
+需要 Rust（目前使用 GNU 工具鏈 `stable-x86_64-pc-windows-gnu`，不需要 Visual Studio Build Tools）。
+
+```powershell
+New-Item -ItemType Directory -Force assets
+Invoke-WebRequest https://d3js.org/d3.v7.min.js -OutFile assets\d3.v7.min.js
+cargo build --release
+```
+
+產出：`target\release\circle_viz.exe`（單一檔案；前端、D3.js 與圖示都已內嵌，只依賴 Windows 內建的 DLL）。
+
+> `Cargo.lock` 把 `windows-sys` 固定在 0.59：0.61 起在 GNU 工具鏈上需要額外的 `dlltool.exe`。
+> 請不要執行不帶參數的 `cargo update`；若不小心更新了，執行 `cargo update -p windows-sys --precise 0.59.0`。
+
+[↑ 回到目錄](#toc)
+
+## <a id="structure"></a>專案結構
+
+各模組的資料結構、函式與資料格式，詳見文末的〈[程式架構與資料結構](#arch)〉。
+
+```
+src/
+  main.rs          進入點：解析參數、啟動伺服器、開瀏覽器
+  config.rs        可調整的常數（預設深度、節點上限、逾時秒數…）
+  cli.rs           命令列參數與路徑整理（處理 "C:\資料夾\" 這類引號問題）
+  settings.rs      使用者設定（%APPDATA%\CircleViz\settings.json）
+  app.rs           程式狀態：掃描工作、分頁心跳與自動結束
+  scan/mod.rs      走訪資料夾、建立節點樹
+  scan/aggregate.rs  節點太多時依大小優先展開、合併、收合
+  scan/output.rs   輸出前端用的 JSON、用節點 ID 查回路徑
+  scan/search.rs   在掃描結果中搜尋（含合併／收合、圖上沒有單獨顯示的項目）
+  fuzzy/mod.rs     模糊比對：各種比對方式與評分
+  fuzzy/text.rs    名稱正規化（大小寫、全形半形、繁轉簡、拼音形式）
+  fuzzy/algo.rs    子字串、容錯子字串（Myers 演算法）、縮寫
+  fuzzy/icu.rs     呼叫 Windows 內建的 ICU：漢字轉拼音、繁轉簡
+  fuzzy/tests.rs   模糊比對的測試（cargo test）
+  server.rs        HTTP：Host／token 檢查與路由
+  api.rs           各個 /api/* 的處理函式
+  web.rs           內嵌的前端檔案清單（新增前端檔案時要在這裡登記）
+  shell.rs         檔案總管整合：反白顯示、右鍵選單、常用資料夾
+  win.rs           Win32 API 宣告
+  util.rs          共用小工具
+frontend/
+  index.html  style.css
+  js/main.js       進入點與事件綁定
+  js/state.js      全域狀態與常數
+  js/util.js       DOM／格式化／API／提示訊息
+  js/colors.js     副檔名配色、開啟前確認的副檔名
+  js/lifecycle.js  心跳與關閉分頁通知
+  js/setup.js      設定畫面與掃描進度
+  js/browser.js    資料夾瀏覽器對話框
+  js/viz.js        圓圈圖版面、繪製、縮放、標籤
+  js/interact.js   滑鼠命中測試、提示框、左右鍵動作
+  js/chrome.js     路徑列、統計、圖例
+  js/search.js     搜尋框、結果對話框、定位標示
+assets/
+  d3.v7.min.js     D3.js（下載）
+  icon-source.webp 圖示原圖
+  app.ico          由 tools\make_icon.ps1 產生
+build.rs           編譯前把圖示（assets\app.ico）與版本資訊嵌進 exe
+CHANGELOG.md       各版本的變更紀錄
+tools/
+  make_icon.ps1    把圖片轉成多尺寸 .ico
+  update.ps1       從 GitHub Releases 選版本更新或退版（update.cmd 是雙擊用的捷徑）
+  build-release.ps1  編譯發佈用的 exe（去掉 exe 裡的使用者路徑）、複製到 dist、印出 SHA-256
+test-data/         手動測試用的範例資料夾（中文與空白檔名、略過清單、深層資料夾、搜尋範例等）
+```
+
+> `test-data\範例 專案\.git` 是用來測試「略過清單」的假資料夾。git 不會把名為 `.git` 的資料夾收進版本庫，這是正常的。
+
+[↑ 回到目錄](#toc)
+
+## <a id="icon"></a>更換 exe 圖示
+
+```powershell
+.\tools\make_icon.ps1 -Source C:\路徑\新圖片.png
+cargo build --release
+```
+
+支援 png / jpg / webp / bmp；非正方形的圖會置中並以透明補邊。檔案總管若還顯示舊圖示，按 F5 重新整理即可。
+圖示怎麼嵌進 exe，見〈[build.rs 與圖示](#be-build)〉。
+
+[↑ 回到目錄](#toc)
+
+## <a id="usage"></a>使用
+
+| 啟動方式 | 行為 |
+|---|---|
+| `circle_viz.exe "C:\某個資料夾"` 或從右鍵選單 | 直接掃描該資料夾 |
+| 直接雙擊 `circle_viz.exe` | 先顯示設定畫面（路徑、深度、略過清單、隱藏檔） |
+| `circle_viz.exe --version` | 顯示版本號（見〈[版本號](#version)〉） |
+
+| 操作 | 效果 |
+|---|---|
+| 右上角「換資料夾」 | 回到設定畫面，可直接輸入或貼上路徑；「瀏覽…」對話框的路徑列也能輸入 |
+| 滑鼠停在圓上 | 顯示名稱、大小、完整路徑 |
+| 左鍵點資料夾 | 放大進入 |
+| 左鍵點檔案 | 用 Windows 預設程式開啟（`.exe` `.bat` `.py` `.js` 等可能直接執行的類型會先確認） |
+| 左鍵點灰色圓（略過／未展開／收合） | 以它為根目錄重新掃描 |
+| 右鍵點任何圓 | 開啟檔案總管並反白選取 |
+| 點背景、Esc、Backspace | 回上一層 |
+| 上方搜尋框輸入後按 Enter 或「查詢」（Ctrl+F 移到搜尋框） | 在目前放大的資料夾中模糊搜尋，跳出結果視窗確認是哪一個（見[模糊搜尋](#search)） |
+
+- 設定（深度、略過清單、最近使用）存在 `%APPDATA%\CircleViz\settings.json`，每次存檔都會先讀最新內容，同時開好幾個視窗也不會互相覆蓋。
+- 關閉分頁約 5 秒後程式自動結束；分頁閒置超過 150 秒沒有回應，或啟動後 90 秒都沒有頁面連進來，也會自動結束。
+
+### <a id="search"></a>模糊搜尋
+
+搜尋在目前放大的資料夾底下進行；結果視窗右上角可以勾選「搜尋整個…」擴大到整個掃描範圍。
+選好結果後按 Enter、按兩下或「定位到圖上」：檔案會放大到它所在的資料夾並用黃框標示，資料夾則直接進入。
+
+| 標籤 | 意思 | 例子（找「表一欄位.csv」） |
+|---|---|---|
+| 完全符合 | 不分大小寫、全形半形、繁簡體與分隔符號 | `表一欄位`、`栏位`、`ＣＳＶ`、`表一欄位csv` |
+| 同音字 | 用讀音相同的字查 | `表依欄未`、`表一攔位` |
+| 拼音 | 用拼音字母查漢字 | `biaoyi`、`biao yi lan wei` |
+| 縮寫 | 每個字依序出現、中間可以跳過 | `bylw`（拼音字首）、`表欄`、`tbl` → table |
+| 錯字 | 打錯、漏打或多打一兩個字 | `表二欄位` 也會列出、`kernal32` → kernel32 |
+| 近音 | 好幾個字不同但讀音接近（zh/z、in/ing…） | 例如 `張三風` 找到「臧三分」 |
+| ・單複數 | 英文單複數變化 | `reports` → report、`category` → Categories |
+
+- 用空白或標點分成多個詞時，每個詞都要符合、順序不拘（例如 `age stat`）。
+- 拼音與繁簡轉換使用 Windows 10 1903 起內建的 ICU（`icu.dll`），不需要網路也不用額外的字典檔；破音字只用最常見的讀音（例如「銀行」的「行」當成 xing）。
+- 被合併成「其他 N 個較小的項目」或在收合資料夾裡的項目也找得到：定位時會標示代表它的那顆圓，結果視窗的「在檔案總管中顯示」可以直接找到檔案本身。
+- 只搜尋掃描過的範圍；超過掃描深度的內容沒有掃描，所以找不到。
+- 比對與評分的細節見〈[fuzzy/：模糊比對](#be-fuzzy)〉，回應格式見〈[搜尋結果](#fmt-search)〉。
+
+[↑ 回到目錄](#toc)
+
+## <a id="context-menu"></a>檔案總管右鍵選單
+
+方法一（建議）：在 exe 目前的位置執行，會用 exe 自己的路徑寫入 `HKEY_CURRENT_USER`（選單項目會顯示 exe 的圖示）：
+
+```powershell
+.\circle_viz.exe --install      # 加入
+.\circle_viz.exe --uninstall    # 移除
+```
+
+方法二：先用記事本把 `install_context_menu.reg` 裡的範例路徑 `C:\\Tools\\circle_viz\\circle_viz.exe` 改成 exe 實際的位置，再雙擊它；移除時雙擊 `uninstall_context_menu.reg`。
+
+Windows 11 的新式右鍵選單不會顯示這類項目，請在「顯示其他選項」（或 Shift+右鍵）裡找。
+寫入哪些登錄機碼，見〈[shell.rs：檔案總管整合](#be-shell)〉。
+
+[↑ 回到目錄](#toc)
+
+## <a id="version"></a>版本號
+
+目前版本：**0.1.0**，採用[語意化版本](https://semver.org/lang/zh-TW/)（主版號.次版號.修訂號）：
+
+- **修訂號**：修正錯誤，例如 0.1.0 → 0.1.1。
+- **次版號**：新增功能、但原本的用法不變，例如 0.1.0 → 0.2.0。
+- **主版號**：用法有不相容的改變，例如 1.0.0 → 2.0.0。0.x 代表還在開發中。
+
+版本號只寫在 `Cargo.toml` 的 `version` 一個地方，編譯時會自動帶到：
+
+| 位置 | 怎麼看 |
+|---|---|
+| exe 的檔案資訊 | 在 `circle_viz.exe` 上按右鍵 →「內容」→「詳細資料」：檔案版本、產品版本、產品名稱 |
+| 命令列 | `circle_viz.exe --version` |
+| 畫面 | 右上角「author: XiangYun · v0.1.0」（作者來自 `Cargo.toml` 的 `authors`）；滑鼠停在左上角「圓圈架構圖」上 |
+| API | `/api/init` 回應的 `version`、`author` 欄位 |
+
+發佈新版本的步驟（需要已登入的 [GitHub CLI](https://cli.github.com/)）：
+
+```powershell
+# 1. 修改 Cargo.toml 的 version（例如改成 0.2.0），並在 CHANGELOG.md 記下這版的變更
+# 2. 編譯發佈用的 exe（會去掉 exe 裡的使用者路徑），並放到 dist
+.\tools\build-release.ps1
+# 3. commit、加上版本標籤、推上 GitHub
+git commit -am "Release v0.2.0"
+git tag -a v0.2.0 -m "v0.2.0"
+git push origin main --tags
+# 4. 建立 GitHub Release 並附上 exe（之後 update.ps1 就看得到這個版本）
+gh release create v0.2.0 target\release\circle_viz.exe --title "v0.2.0" --notes "（這版的變更）"
+```
+
+各版本的變更見 [CHANGELOG.md](CHANGELOG.md)。
+
+[↑ 回到目錄](#toc)
+
+---
+
+## <a id="arch"></a>程式架構與資料結構
+
+這一節給要修改程式的人看：先說明整體流程，再依序列出後端（Rust）每個模組的資料結構與函式、HTTP API 與 JSON 格式，最後是前端（JavaScript）各模組。
+
+- [1. 整體運作流程](#flow)
+- [2. 後端模組（src/）](#backend)
+- [3. HTTP API](#api)
+- [4. 資料格式](#formats)
+- [5. 前端模組（frontend/）](#frontend)
+- [6. 安全機制](#security)
+- [7. 自動結束的規則](#lifecycle)
+- [8. 常見修改要動哪裡](#howto)
+
+### <a id="flow"></a>1. 整體運作流程
+
+程式本身是一個只綁定 `127.0.0.1` 的小型 HTTP 伺服器，畫面是瀏覽器裡的網頁。網頁檔案和 D3.js 在編譯時就嵌進 exe，執行時不需要網路。
+
+```
+circle_viz.exe [路徑]
+ │
+ ├─ cli::parse()                 解析參數（修正 "C:\資料夾\" 的引號問題）
+ ├─ --help / --version       →  顯示用法或版本號後結束
+ ├─ --install / --uninstall  →  shell::install_menu() / uninstall_menu()，顯示結果後結束
+ ├─ Server::http("127.0.0.1:0")  綁定隨機埠
+ ├─ App::new()                   產生隨機 token，建立程式狀態
+ ├─ 有給路徑 → App::start_scan()  在背景執行緒開始掃描（不等瀏覽器）
+ ├─ win::shell_open(網址)         用預設瀏覽器開 http://127.0.0.1:埠/?t=token
+ └─ server::run()                每個請求開一條執行緒處理；每 400 ms 問一次 App::should_exit()
+                                  ├─ 網頁檔案 → web::asset()
+                                  └─ /api/*  → api::dispatch()
+
+瀏覽器（frontend/js/main.js）
+ boot() → GET /api/init
+   ├─ 已經在掃描或掃描完 → 進度畫面
+   └─ 否則             → 設定畫面 → POST /api/scan
+ pollProgress()：每 250 ms GET /api/progress → 完成後 GET /api/result → viz.loadData() → 圓圈圖
+ lifecycle：每 5 秒 POST /api/heartbeat；關閉分頁時 sendBeacon /api/shutdown
+```
+
+[↑ 回到目錄](#toc)
+
+### <a id="backend"></a>2. 後端模組（src/）
+
+[main](#be-main) · [config](#be-config) · [cli](#be-cli) · [settings](#be-settings) · [app](#be-app) ·
+[scan](#be-scan) · [fuzzy](#be-fuzzy) · [server](#be-server) · [api](#be-api) · [web](#be-web) ·
+[shell](#be-shell) · [win](#be-win) · [util](#be-util) · [build.rs 與圖示](#be-build)
+
+#### <a id="be-main"></a>2.1 `main.rs`：進入點
+
+`main()` 的步驟就是上面的流程圖。結束前會呼叫 `App::cancel_scan()`，等 150 ms 讓最後幾個回應送完，再 `process::exit(0)`。Release 版用 `windows_subsystem = "windows"`，不會跳出主控台視窗；訊息改用對話框顯示（見 `util::notify`）。
+
+#### <a id="be-config"></a>2.2 `config.rs`：可調整的常數
+
+| 常數 | 值 | 用途 |
+|---|---|---|
+| `DEFAULT_DEPTH` | 6 | 預設掃描深度 |
+| `MAX_DEPTH` | 30 | 允許的最大深度 |
+| `DEFAULT_EXCLUDES` | `.git` `node_modules` `.venv` `venv` `__pycache__` `target` | 預設略過的資料夾 |
+| `DISPLAY_LIMIT` | 30,000 | 節點超過這個數量就合併，避免瀏覽器卡住 |
+| `PER_DIR_MAX` | 2,000 | 合併時，單一資料夾最多直接顯示幾個子項目 |
+| `HARD_LIMIT` | 300,000 | 掃描硬上限，超過就停止並標示「結果不完整」 |
+| `TAB_TIMEOUT` | 150 秒 | 分頁多久沒心跳就視為已關閉 |
+| `CLOSE_GRACE` | 5 秒 | 最後一個分頁關閉後等多久才結束（涵蓋按 F5 重新整理） |
+| `STARTUP_TIMEOUT` | 90 秒 | 啟動後都沒有頁面連進來就結束 |
+| `STARTUP_TIMEOUT_MANUAL` | 600 秒 | 自動開瀏覽器失敗、要使用者手動開網址時的等待時間 |
+| `USAGE` | 文字 | `--help` 的說明 |
+
+#### <a id="be-cli"></a>2.3 `cli.rs`：命令列參數
+
+| 型別 | 欄位 | 說明 |
+|---|---|---|
+| `Cli` | `paths: Vec<OsString>` | 路徑參數（可能被空白拆成好幾段） |
+| | `install` `uninstall` `help` `version` `no_browser: bool` | 對應 `--install` `--uninstall` `--help`/`-h`/`/?` `--version` `--no-browser` |
+| `Initial` | `path_text: String` | 預填在設定畫面的路徑 |
+| | `root: Option<PathBuf>` | 有值代表啟動後直接掃描 |
+| | `error: Option<String>` | 路徑找不到時的錯誤訊息 |
+
+| 函式 | 功能 |
+|---|---|
+| `parse() -> Cli` | 讀 `args_os()`。檔案總管傳 `"C:\資料夾\"` 時結尾的 `\"` 會被當成跳脫引號，所以把引號之後的內容當成其他參數 |
+| `resolve_initial(&[OsString]) -> Initial` | 沒給路徑時用目前目錄、不直接掃描；給了就先試「全部用空白接回去」，再試第一段 |
+| `normalize_input(&OsStr) -> PathBuf` | 去掉引號與空白、`C:` 補成 `C:\`、轉成絕對路徑（不用 `canonicalize`，避免 `\\?\` 前綴） |
+| `to_dir(&OsStr) -> Option<PathBuf>` | 資料夾就用它，檔案就用它所在的資料夾，不存在回傳 `None` |
+
+#### <a id="be-settings"></a>2.4 `settings.rs`：使用者設定
+
+`Settings`（`#[serde(default)]`，欄位缺少時用預設值）存在 `%APPDATA%\CircleViz\settings.json`（範例見〈[設定檔](#fmt-settings)〉）：
+
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| `depth` | `usize` | 掃描深度，讀取時限制在 1～`MAX_DEPTH` |
+| `excludes` | `Vec<String>` | 略過的資料夾名稱（不分大小寫） |
+| `hidden` | `bool` | 是否包含隱藏與系統檔 |
+| `recent` | `Vec<String>` | 最近使用的路徑，最多 8 筆（`RECENT_MAX`） |
+
+| 函式 | 功能 |
+|---|---|
+| `Settings::load()` | 讀檔，失敗用預設值；整理深度、略過清單、筆數 |
+| `Settings::save()` | 寫回檔案，失敗靜默忽略 |
+| `Settings::remember(path)` | 把路徑放到「最近使用」最前面（不分大小寫去重複） |
+| `clean_excludes(Vec<String>)` | 去空白與前後斜線、去重複、最多 64 筆 |
+
+#### <a id="be-app"></a>2.5 `app.rs`：程式狀態
+
+```
+App（以 Arc<App> 在各執行緒間共用）
+├─ token: String            每次啟動隨機產生的 128 位元存取權杖
+├─ port: u16
+├─ initial: Initial          啟動參數整理後的結果
+├─ settings_lock: Mutex<()>  讀寫設定檔時的鎖
+├─ started: Instant
+├─ scan: Mutex<ScanSlot>
+│    ├─ seq: u64                    每次開始掃描加 1；舊執行緒完成時號碼不符就丟棄結果
+│    ├─ status: ScanStatus          Idle / Running / Done / Cancelled / Failed(訊息)
+│    ├─ progress: Arc<Progress>     目前這次掃描的進度與取消旗標
+│    └─ output: Option<Arc<ScanOutput>>  最近一次成功的結果（新掃描進行中仍保留）
+└─ life: Mutex<Life>
+     ├─ tabs: HashMap<String, Instant>   分頁 ID → 最後一次心跳時間（最多 64 個）
+     ├─ ever: bool                       是否曾經有分頁連進來
+     ├─ empty_since: Option<Instant>     最後一個分頁關閉的時間
+     └─ startup_timeout: Duration
+```
+
+| 方法 | 功能 |
+|---|---|
+| `new(port, initial)` | 建立狀態並產生 token |
+| `url()` | 自動開啟的網址 `http://127.0.0.1:埠/?t=token` |
+| `heartbeat(tab)` / `bye(tab)` | 記錄分頁心跳／分頁關閉 |
+| `extend_startup_timeout()` | 瀏覽器沒開成功時，把啟動等待時間拉長到 600 秒 |
+| `should_exit()` | 判斷是否該結束（規則見[第 7 節](#lifecycle)） |
+| `settings()` | 從檔案讀取最新設定 |
+| `update_settings(change)` | 讀檔 → 修改 → 存檔 → 回傳；每次都重讀，多個視窗不會互相覆蓋 |
+| `start_scan(params)` | 取消前一次掃描、`seq + 1`，在背景執行緒執行 `scan_tree` + `build_output`（用 `catch_unwind` 包住，不讓 panic 拖垮程式） |
+| `cancel_scan()` | 設定取消旗標 |
+| `output()` | 目前的掃描結果 |
+| `init_json()` / `progress_json()` | 產生 `/api/init`、`/api/progress` 的回應 |
+
+#### <a id="be-scan"></a>2.6 `scan/`：掃描、合併、輸出、搜尋
+
+**`scan/mod.rs`：走訪資料夾**
+
+| 型別 | 內容 |
+|---|---|
+| `Progress` | `count: AtomicUsize`（已掃描項目數）、`current: Mutex<String>`（目前路徑，每 256 項更新一次）、`cancel: AtomicBool` |
+| `ScanParams` | `root`、`depth`、`excludes`、`hidden` |
+| `ScanError` | `Cancelled`、`Failed(String)` |
+| `Kind`（`u8`） | 節點種類，數字與前端 `KIND` 相同，見[第 4.2 節](#fmt-kind) |
+| `Node` | 一個檔案或資料夾，見下表 |
+| `Tree` | `nodes: Vec<Node>`（0 號是根目錄）、`dirs: u64`、`truncated: bool` |
+
+`Node` 的欄位：
+
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| `name` | `OsString` | 名稱（不是完整路徑；路徑沿 `parent` 往上組） |
+| `parent` | `u32` | 父節點的索引（根目錄是 `u32::MAX`） |
+| `kind` | `Kind` | 種類 |
+| `depth` | `u16` | 深度（根目錄 0） |
+| `denied` | `bool` | 內容無法讀取（權限不足等） |
+| `removed` | `bool` | 合併後不再輸出（連同子孫） |
+| `size` | `u64` | 位元組；資料夾是子孫的總和 |
+| `files` | `u64` | 檔案數；資料夾是子孫的總和 |
+| `merged` | `u64` | `Merged` 節點合併了幾個項目 |
+| `children` | `Vec<u32>` | 子節點的索引 |
+
+`scan_tree(params, progress)`：用 walkdir（`follow_links(false)`、`max_depth`）依先序走訪，以堆疊記住每一層「目前的資料夾」，把每個項目接到父節點底下。所以**陣列是先序排列的，一個資料夾的所有子孫在陣列中是連續的一段**，搜尋時就是靠這點快速取出範圍。規則如下：
+
+- 符號連結與 junction 跳過，不追蹤。
+- 在略過清單裡的資料夾記為 `Skipped`，不進去。
+- 隱藏或系統檔在沒勾選時跳過。
+- 剛好在深度上限、裡面還有東西的資料夾記為 `DepthLimit`。
+- 讀取錯誤靜默跳過；讀不到內容的資料夾標上 `denied`。
+- 超過 `HARD_LIMIT` 就停止並設定 `truncated`。
+
+最後由陣列尾端往前，把大小與檔案數加到父節點。
+
+**`scan/aggregate.rs`：節點太多時合併**
+
+`aggregate(nodes, limit) -> bool`：節點數超過 `DISPLAY_LIMIT` 時才執行。用優先佇列（`BinaryHeap`，依大小）由大到小展開資料夾，直到用完節點預算：
+
+1. 每次取出目前最大的資料夾展開，大的分支看得比較深。
+2. 子項目超過 `PER_DIR_MAX`（或超過剩下的預算）時，只保留最大的幾個，其餘標記 `removed`，合併成一個新的 `Merged` 節點「其他 N 個較小的項目」（接在陣列最後面）。
+3. 預算用完時還沒展開、但有內容的資料夾改成 `Collapsed`，並清空 `children`。子孫節點仍留在陣列裡，搜尋時還找得到。
+
+**`scan/output.rs`：輸出 JSON、用 ID 查路徑**
+
+`ScanOutput`（掃描完成後放進 `ScanSlot.output`）：
+
+| 欄位 | 說明 |
+|---|---|
+| `seq: u64` | 這次掃描的序號；前端呼叫開啟、搜尋時要帶上，舊頁面會收到 409 |
+| `json: String` | 預先序列化好的 `/api/result` 回應 |
+| `root: PathBuf` | 掃描的根目錄 |
+| `nodes: Vec<Node>` | 完整的節點陣列（含被合併或收合的） |
+| `han_ready: AtomicBool` | 名稱裡的漢字是否都已查過拼音（第一次搜尋時查） |
+
+| 函式 | 功能 |
+|---|---|
+| `build_output(seq, root, tree, started)` | 執行 `aggregate`，用 `write_node` 遞迴寫出精簡 JSON |
+| `ScanOutput::resolve(id)` | 節點 ID → (實際路徑, 是否為合併節點)；合併節點回傳所在資料夾 |
+| `path_of(id)` | 沿 `parent` 往上組出完整路徑 |
+
+**`scan/search.rs`：在掃描結果中搜尋**
+
+| 函式 | 功能 |
+|---|---|
+| `ScanOutput::search(q, scope)` | 在 `scope` 資料夾底下（不含自己）搜尋名稱，回傳 JSON（格式見[第 4.4 節](#fmt-search)） |
+| `subtree(nodes, scope)` | 利用先序排列，從 `scope` 往後掃到深度不再更深為止，得到子孫的索引範圍 |
+| `score_all` / `score_range` | 範圍內超過 2 萬項（`PARALLEL_MIN`）時，分給最多 8 條執行緒，每條負責連續的一段 |
+| `anchor(id)` | 圖上代表這個項目的節點：通常是自己；被合併時是那顆 `Merged`，在收合資料夾裡時是那個 `Collapsed` |
+| `rel_dir(id)` | 所在資料夾相對於根目錄的路徑 |
+| `ranges(pos)` | 符合的字位置 → 連續的 `[起點, 終點)` 區段（給前端標示） |
+
+搜尋流程：
+
+1. 第一次搜尋時，把所有名稱裡的漢字一次交給 ICU 查拼音與簡體字，之後跳過這一步。
+2. 建立 `Query`，平行比對每個名稱。
+3. 依「分數 → 符合方式 → 名稱長度 → 大小」排序，取前 60 筆（`MAX_RESULTS`）。
+4. 為這 60 筆計算標示位置、相對路徑與 `anchor`。
+
+#### <a id="be-fuzzy"></a>2.7 `fuzzy/`：模糊比對
+
+使用方式與例子見〈[模糊搜尋](#search)〉。
+
+**`fuzzy/text.rs`：名稱的比對形式**
+
+`Forms` 把一段文字轉成兩種形式。每種形式都附帶「每個字來自原字串的第幾個字」，用來標示符合的部分：
+
+| 欄位 | 說明 | 「表一欄位.csv」的內容 |
+|---|---|---|
+| `c` `c_pos` `c_start` | 字元形式：小寫、全形轉半形、繁轉簡、去掉非英數字的字元 | `表一栏位csv` |
+| `p` `p_pos` `p_start` | 拼音形式：漢字換成不含聲調的拼音，其他同上 | `biaoyilanweicsv` |
+| `han` | 是否含有漢字 | `true` |
+
+`*_start` 標記「詞首」：每個漢字（拼音的第一個字母）、分隔符號後的第一個字、駝峰式的大寫字母、數字與文字的交界。`Forms::build()` 會重複使用同一份記憶體，不必每個名稱都重新配置。
+
+**`fuzzy/algo.rs`：比對演算法**
+
+| 函式／型別 | 功能 | 複雜度 |
+|---|---|---|
+| `find(text, starts, pat, only_start)` | 子字串搜尋，優先選從詞首開始的位置 | O(n·m) |
+| `Pattern::new(pat)` + `distance(text, k)` | Myers／Hyyrö 位元平行演算法：樣式與 text 中任一子字串的最小編輯距離，超過 k 回傳 `None`（樣式最多 64 字） | O(n) |
+| `align(text, pat)` | 一般動態規劃加回溯，找出對齊時「相同的字」的位置；只對最後顯示的結果執行 | O(n·m) |
+| `subsequence(text, starts, pat)` | 每個字依序出現（縮寫）：先由後往前算出每個字最晚可以落在哪裡，再找最短範圍並優先選詞首；回傳 0～1 的緊湊分數與位置 | O(n) |
+
+**`fuzzy/icu.rs`：Windows 內建 ICU**
+
+| 項目 | 說明 |
+|---|---|
+| `api()` | 只從 System32 動態載入 `icu.dll`（`LOAD_LIBRARY_SEARCH_SYSTEM32`），取得 `utrans_openU` `utrans_transUChars` `utrans_close`；找不到就回傳 `None`，搜尋照常運作，只是少了拼音比對 |
+| `OPENED` | 已開啟的轉換器（`"Han-Latin; Latin-ASCII"` 轉拼音、`"Hant-Hans"` 轉簡體）；開一次要幾十毫秒，所以留著重複使用 |
+| `CharInfo` | `simp: char`（簡體字）、`py: Option<Box<str>>`（拼音） |
+| `CACHE: Mutex<CharMap>` | 漢字 → `CharInfo` 的快取，整個程式共用；搜尋期間持有這個鎖 |
+| `fill(cache, chars)` | 把沒查過的字每 2,000 個一批、一行一個字交給 ICU 轉換，一次查好 |
+
+**`fuzzy/mod.rs`：評分**
+
+```
+Query
+└─ tokens: Vec<Token>          查詢以空白與標點分成多個詞，每個詞都要符合、順序不拘
+     └─ variants: Vec<Variant> 原本的寫法 + 英文單複數變化（ies↔y、es、s）
+          ├─ f: Forms
+          ├─ pc / pp: Option<Pattern>   字元形式／拼音形式的錯字比對樣式
+          ├─ kc / kp: usize             容許的錯字數
+          ├─ plural: bool               是單複數變化
+          └─ latin: bool                全部是英數字（可能在輸入拼音）
+```
+
+每個詞依序嘗試以下比對方式（`How`，排序時越前面越好）。前兩種一符合就不再往下試，後三種都會算，取最高分：
+
+| `How` | 標籤 | 條件 | 分數 |
+|---|---|---|---|
+| `Exact` | 完全符合 | 字元形式的子字串 | 100（從詞首開始 +3） |
+| `Homophone` / `Pinyin` | 同音字／拼音 | 拼音形式的子字串，必須從一個字的讀音開頭開始。查詢有漢字是同音字，查詢是英數字是拼音 | 90 |
+| `Typo` | 錯字 | 字元形式的編輯距離 d ≤ k | 80 − 40·d／長度 |
+| `Near`（或 `Pinyin`） | 近音 | 拼音形式的編輯距離 d ≤ k | 74 − 40·d／長度 |
+| `Abbr` | 縮寫 | 依序出現，緊湊分數 ≥ 0.5；英數字查詢也會對漢字拼音的字首比對 | 50 + 32·緊湊分數 |
+
+- 容許的錯字數：漢字查詢長度 ≤2 為 0、3～5 為 1、≥6 為 2；英數字查詢 ≤3 為 0、4～5 為 1、6～9 為 2、≥10 為 3；拼音形式 ≤3 為 0、4～7 為 1、8～13 為 2、≥14 為 3。
+- 單複數變化的分數 × 0.97。
+- 總分 = 各詞分數的平均 + 10 × 覆蓋率（查詢長度占名稱長度的比例）。低於 55（`MIN_SCORE`）不算符合。整體的符合方式取分數最低的那個詞。
+- `Query::highlight()` 重新跑一次最佳的比對方式，取得要標示的字的位置。
+- 測試在 `fuzzy/tests.rs`，執行 `cargo test`。
+
+#### <a id="be-server"></a>2.8 `server.rs`：HTTP
+
+| 函式 | 功能 |
+|---|---|
+| `run(server, app)` | `recv_timeout(400 ms)` 迴圈；每個請求開一條執行緒；每輪問 `should_exit()` |
+| `handle(app, req)` | 檢查 Host；非 POST 先找網頁檔案；`/api/*` 必須帶正確 token；整理分頁 ID（英數字、最多 64 字）；POST 內容最多讀 1 MB；交給 `api::dispatch` |
+| `reply(...)` / `reply_json(...)` | 加上 `Cache-Control: no-store`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`；HTML 另外加 CSP 與 `X-Frame-Options: DENY` |
+| `host_ok(req, port)` | Host 必須是 `127.0.0.1:埠` 或 `localhost:埠` |
+| `query_param(query, key)` | 取出網址參數 |
+
+#### <a id="be-api"></a>2.9 `api.rs`：各個 API
+
+`Reply` 有兩種：`Json(狀態碼, Value)`，以及 `RawJson(String)`（已經序列化好的掃描結果，直接送出）。`dispatch()` 依路徑分派；只有 `init`、`progress`、`result` 可以用 GET，其他都要 POST。請求內容的型別有 `ScanReq`、`LsReq`、`SearchReq`、`NodeReq`，完整列表見[第 3 節](#api)。
+
+#### <a id="be-web"></a>2.10 `web.rs`：內嵌的網頁檔案
+
+`asset(path) -> Option<Asset>` 把網址對應到用 `include_str!` 嵌進 exe 的檔案。`Asset` 有 `content_type`、`body`、`is_html`。`CSP` 常數只允許同源的腳本與樣式。**新增前端檔案時要在 `asset()` 登記。**
+
+#### <a id="be-shell"></a>2.11 `shell.rs`：檔案總管整合
+
+安裝方式見〈[檔案總管右鍵選單](#context-menu)〉。
+
+| 項目 | 說明 |
+|---|---|
+| `MENU_TEXT` | 選單文字「以圓圈架構圖檢視」 |
+| `MENU_KEYS` | `HKCU\Software\Classes\` 底下的 `Directory\shell\CircleViz`（`%1`）、`Directory\Background\shell\CircleViz`（`%V`）、`Drive\shell\CircleViz`（`%1`） |
+| `reveal_in_explorer(path)` | 用 `explorer /select,"路徑"` 開啟並反白（用 `raw_arg` 自己組引號）；磁碟機根目錄直接開啟 |
+| `install_menu()` | 在三個機碼寫入選單文字、`Icon`（exe 路徑）與 `command`（`"exe" "%1"`） |
+| `uninstall_menu()` | 刪除三個機碼 |
+| `shortcuts()` | 資料夾瀏覽器的捷徑：桌面、文件、下載（Known Folder API，支援 OneDrive 重新導向）與使用者資料夾 |
+
+#### <a id="be-win"></a>2.12 `win.rs`：Win32 API
+
+直接用 `extern "system"` 宣告，不依賴額外的套件。
+
+| 函式 | 使用的 API | 功能 |
+|---|---|---|
+| `is_hidden(meta)` | 檔案屬性 | 隱藏或系統檔 |
+| `shell_open(target)` | `CoInitializeEx` + `ShellExecuteW` | 用預設程式開啟；沒有關聯程式時改用「開啟方式」（`openas`） |
+| `message_box(text, error)` | `MessageBoxW` | Release 版的訊息對話框 |
+| `known_folder(id)` | `SHGetKnownFolderPath` + `CoTaskMemFree` | 取得桌面、文件、下載的實際位置 |
+| `logical_drives()` | `GetLogicalDrives` | 所有磁碟機，例如 `["C:\", "D:\"]` |
+| `reg_set(sub, name, value)` | `RegCreateKeyExW` + `RegSetValueExW` | 在 `HKEY_CURRENT_USER` 寫入字串值 |
+| `reg_delete_tree(sub)` | `RegDeleteTreeW` + `RegDeleteKeyW` | 刪除機碼（不存在視為成功） |
+
+#### <a id="be-util"></a>2.13 `util.rs`：共用小工具
+
+| 函式 | 功能 |
+|---|---|
+| `spawn(f)` | 開執行緒；系統資源不足時放棄，而不是 panic |
+| `lock(m)` | 取得 Mutex；其他執行緒曾經 panic 也照常使用 |
+| `notify(msg, error)` | Debug 版印到主控台，Release 版顯示對話框 |
+| `make_token()` | 128 位元隨機權杖（`RandomState` 的金鑰來自作業系統亂數） |
+| `json_str(s)` | 轉成 JSON 字串字面值 |
+
+#### <a id="be-build"></a>2.14 `build.rs` 與 `tools/make_icon.ps1`：exe 圖示與版本資訊
+
+操作步驟見〈[更換 exe 圖示](#icon)〉與〈[版本號](#version)〉。
+
+- `tools/make_icon.ps1 -Source 圖片 [-Out assets\app.ico] [-Sizes 256,128,64,48,32,24,16]`：用 WPF 解碼圖片（png/jpg/webp/bmp），置中補透明邊，以高品質縮放成各種尺寸，存成內含 PNG 的 `.ico`。
+- `build.rs`：GNU 工具鏈沒有資源編譯器，所以直接產生含 `.rsrc` 區段的 COFF 物件檔，交給連結器。
+  - 資源：`RT_ICON`(3) 各尺寸的圖示、`RT_GROUP_ICON`(14) 圖示群組、`RT_VERSION`(16) 版本資訊。
+  - 結構：根目錄 → 類型 → ID → 語言 → 資料項目；資料位址用 ADDR32NB 重定位。`build_coff()` 接受任意的資源清單（`Res`）。
+  - 版本資訊（`version_info()`）是 `VS_VERSIONINFO` 結構：
+    - 數字版本 `VS_FIXEDFILEINFO`（major.minor.patch.0）
+    - 文字表格 `040404B0`（中文-台灣、UTF-16）：FileDescription、FileVersion、ProductName、ProductVersion 等
+    - 版本號與說明取自 cargo 提供的 `CARGO_PKG_VERSION*`、`CARGO_PKG_DESCRIPTION`
+  - 只在 Windows + GNU 目標時執行；讀不到 ico 時只顯示警告，exe 用預設圖示，版本資訊照樣嵌入。
+
+#### <a id="be-tools"></a>2.15 `tools/update.ps1`、`tools/build-release.ps1`：更新與發佈
+
+使用方式見〈[下載、更新與退版](#download)〉與〈[版本號](#version)〉。
+
+| 腳本 | 做什麼 |
+|---|---|
+| `update.ps1` | 呼叫 GitHub API（`/repos/donny2582/pack-dir/releases`）取得版本清單 → 以 exe 的「產品版本」判斷目前安裝的版本 → 下載選定版本的 `circle_viz.exe` 到暫存檔 → 比對大小與 SHA-256（API 的 `digest` 欄位）→ 取代目標 exe。`Compare-Ver` 依數字比較版本，判斷是更新還是退版 |
+| `update.cmd` | 用 `-ExecutionPolicy Bypass` 執行 `update.ps1`，雙擊就能用 |
+| `build-release.ps1` | 設定 `CARGO_ENCODED_RUSTFLAGS=--remap-path-prefix=<使用者資料夾>=~` 後編譯：Rust 會把相依套件原始碼的完整路徑寫進 exe，這樣發佈的 exe 才不會帶有 Windows 帳號名稱。編譯完再掃一次確認，接著複製到 `dist`、印出 SHA-256 |
+
+兩個 `.ps1` 都存成 UTF-8 含 BOM，Windows PowerShell 5.1 才能正確讀取中文。
+
+[↑ 回到目錄](#toc)
+
+### <a id="api"></a>3. HTTP API
+
+網頁檔案（`/`、`/index.html`、`/style.css`、`/d3.v7.min.js`、`/js/*.js`）不含任何資料，不需要 token。所有 `/api/*` 都要帶網址參數 `t=token`，並建議帶 `tab=分頁ID`。
+
+| 路徑 | 方法 | 請求內容 | 回應 |
+|---|---|---|---|
+| `/api/init` | GET | — | `path` `error` `settings{depth,excludes,hidden}` `recent` `shortcuts[{name,path}]` `drives` `displayLimit` `hardLimit` `maxDepth` `status` `version` `author` |
+| `/api/progress` | GET | — | `seq` `status`（idle/running/done/cancelled/error）`error` `count` `current` |
+| `/api/result` | GET | — | 掃描結果（[第 4.1 節](#fmt-result)） |
+| `/api/heartbeat` | POST | — | `{ok:true}`；記錄這個分頁還開著 |
+| `/api/shutdown` | POST | — | `{ok:true}`；分頁關閉（sendBeacon） |
+| `/api/scan` | POST | `{path, depth?, excludes?, hidden?}` | `{ok, path, recent}`；同時存設定並開始掃描 |
+| `/api/cancel` | POST | `{}` | `{ok:true}` |
+| `/api/ls` | POST | `{path, hidden}`（path 空字串 = 列出磁碟機） | `{path, parent, dirs:[{name,path}]}`；只列子資料夾 |
+| `/api/search` | POST | `{seq, q, scope}`（scope 0 = 整個掃描範圍；q 最多 100 字） | 搜尋結果（[第 4.4 節](#fmt-search)） |
+| `/api/open` | POST | `{seq, id}` | 用預設程式開啟節點 |
+| `/api/reveal` | POST | `{seq, id}` | 在檔案總管中反白；合併節點改開所在資料夾 |
+
+錯誤回應的格式是 `{error: "訊息"}`：
+
+| 狀態碼 | 意思 |
+|---|---|
+| 400 | 參數錯誤 |
+| 403 | Host 不對或 token 錯誤 |
+| 404 | 找不到 API、節點或掃描結果 |
+| 405 | 該用 POST |
+| 409 | `seq` 不符，掃描結果已更新 |
+| 410 | 檔案已經不存在 |
+| 500 | 開啟失敗 |
+
+[↑ 回到目錄](#toc)
+
+### <a id="formats"></a>4. 資料格式
+
+#### <a id="fmt-result"></a>4.1 掃描結果（`/api/result`）
+
+```json
+{
+  "seq": 3, "root": "C:\\專案", "truncated": false, "aggregated": false,
+  "files": 29, "dirs": 20, "total": 6853120, "elapsedMs": 12,
+  "tree": { "i": 0, "n": "專案", "k": 0, "s": 6853120, "f": 29, "c": [
+    { "i": 1, "n": "表一欄位.csv", "k": 1, "s": 40000 },
+    { "i": 2, "n": "node_modules", "k": 2, "s": 0, "f": 0 }
+  ]}
+}
+```
+
+節點欄位刻意縮短，大型資料夾的 JSON 才不會太大：
+
+| 欄位 | 意思 | 出現時機 |
+|---|---|---|
+| `i` | 節點 ID（= 後端陣列索引，開啟、搜尋都用它） | 一定有 |
+| `n` | 名稱 | 一定有 |
+| `k` | 種類（見 [4.2](#fmt-kind)） | 一定有 |
+| `s` | 位元組 | 一定有 |
+| `f` | 檔案數 | 不是檔案時 |
+| `m` | 合併了幾個項目 | `k = 4` 時 |
+| `x` | 內容無法讀取（值為 1） | 有權限問題時 |
+| `c` | 子節點陣列 | 有子節點時 |
+
+#### <a id="fmt-kind"></a>4.2 節點種類（Kind）
+
+| `k` | 後端 `Kind` | 前端 `KIND` | 意思 | 圖上的樣子 |
+|---|---|---|---|---|
+| 0 | `Dir` | `DIR` | 一般資料夾 | 淡灰色圓框 |
+| 1 | `File` | `FILE` | 檔案 | 依副檔名上色 |
+| 2 | `Skipped` | `SKIPPED` | 在略過清單中 | 灰色虛線 |
+| 3 | `DepthLimit` | `LIMIT` | 已達深度上限、沒有展開 | 灰色點線 |
+| 4 | `Merged` | `MERGED` | 「其他 N 個較小的項目」 | 深灰色 |
+| 5 | `Collapsed` | `COLLAPSED` | 項目太多而收合的資料夾 | 藍色虛線 |
+
+#### <a id="fmt-settings"></a>4.3 設定檔（`%APPDATA%\CircleViz\settings.json`）
+
+欄位說明見〈[settings.rs](#be-settings)〉。
+
+```json
+{ "depth": 6, "excludes": [".git", "node_modules"], "hidden": false, "recent": ["C:\\專案"] }
+```
+
+#### <a id="fmt-search"></a>4.4 搜尋結果（`/api/search`）
+
+`how` 各值的意思見〈[模糊搜尋](#search)〉，評分方式見〈[fuzzy/](#be-fuzzy)〉。
+
+```json
+{
+  "q": "表一欄位.csv", "scope": { "i": 0, "n": "專案" }, "total": 3, "pinyin": true, "ms": 2,
+  "results": [
+    { "i": 31, "n": "表一欄位.csv", "k": 1, "s": 40000, "f": 1, "dir": "專案資料\\統計資料2026-09",
+      "score": 113.0, "how": "exact", "pl": false, "hl": [[0, 4], [5, 8]], "vis": 31, "hid": null }
+  ]
+}
+```
+
+| 欄位 | 意思 |
+|---|---|
+| `total` | 符合的總筆數（`results` 最多 60 筆） |
+| `pinyin` | 這台電腦能不能做拼音比對（有沒有 ICU） |
+| `dir` | 所在資料夾，相對於掃描根目錄 |
+| `how` | `exact` `homophone` `pinyin` `near` `typo` `abbr` |
+| `pl` | 是用單複數變化找到的 |
+| `hl` | 要標示的字，以「字」（Unicode 字元）為單位的 `[起點, 終點)` |
+| `vis` | 圖上代表它的節點 ID；`hid` 是 `"merged"`（被合併）、`"collapsed"`（在收合資料夾裡）或 `null` |
+
+[↑ 回到目錄](#toc)
+
+### <a id="frontend"></a>5. 前端模組（frontend/）
+
+前端是原生 ES 模組，沒有編譯步驟；`index.html` 載入 `d3.v7.min.js` 與 `js/main.js`。
+
+#### <a id="fe-state"></a>5.1 `state.js`：常數與全域狀態
+
+| 常數 | 值 | 用途 |
+|---|---|---|
+| `KIND` | `{DIR:0, FILE:1, SKIPPED:2, LIMIT:3, MERGED:4, COLLAPSED:5}` | 對應後端 `Kind`（見 [4.2](#fmt-kind)） |
+| `LAYOUT` | 1000 | d3.pack 的版面大小（版面座標） |
+| `MIN_R` | 1.2 | 螢幕上半徑小於這個值（像素）就不畫 |
+| `MAX_VISIBLE` | 6000 | 同時畫在畫面上的圓圈上限 |
+| `EXTRA_DEPTH` | 4 | 從目前焦點往下畫幾層 |
+| `TOKEN` `TAB` `QS` | | 網址裡的 token、隨機分頁 ID、API 共用的查詢字串 |
+
+`state` 物件：
+
+| 欄位 | 說明 |
+|---|---|
+| `init` | `/api/init` 的回應 |
+| `data` | 目前的掃描結果（`/api/result`） |
+| `root` | d3 階層的根節點（`d3.hierarchy` + `d3.pack` 計算後，每個節點有 `x` `y` `r` `depth` `parent` `children` `data`） |
+| `focus` | 目前放大檢視的節點 |
+| `byId` | 節點 ID → d3 節點 |
+| `mode` | `'size'` 依大小／`'count'` 依檔案數 |
+| `screen` | `'setup'` `'scanning'` `'viz'` |
+| `dead` | 後端已結束 |
+| `W` `H` `S` | 畫布寬高；`S` = 焦點圓在螢幕上的直徑 |
+| `view` | 目前視角 `[中心 x, 中心 y, 直徑]`（版面座標） |
+| `baseView` | 圓圈螢幕座標所依據的視角（動畫時只改群組的 transform） |
+| `visible` `visibleIds` | 目前畫出來的節點 |
+| `elById` | 節點 ID → `<circle>` 元素 |
+| `animating` | 正在縮放動畫 |
+| `hoverNode` `targetNode` | 滑鼠指到的節點（白框）、左鍵會作用的節點（藍框） |
+| `lastMouse` | `{px, py, mx, my}`：SVG 座標與視窗座標 |
+| `markId` | 搜尋定位、用黃框標示的節點 ID |
+
+#### <a id="fe-modules"></a>5.2 各模組的函式
+
+| 模組 | 函式 | 功能 |
+|---|---|---|
+| `main.js` | `boot()` | 取得 `/api/init`，決定顯示設定畫面或進度畫面 |
+| | 鍵盤事件 | 依序交給資料夾瀏覽器 → 搜尋結果視窗 → Ctrl+F → Esc／Backspace 回上一層 |
+| `util.js` | `$` `nf` `fmtSize` `esc` `tail` | DOM 選取、數字格式、大小換算、HTML 跳脫、只保留結尾 |
+| | `api(name, body)` | 呼叫 `/api/name`；body 為 `undefined` 時用 GET，失敗時丟出帶後端訊息的 Error |
+| | `toast(msg, isErr)` | 畫面下方的短暫提示 |
+| | `displayName(d)` `pathOf(d)` | 節點的顯示名稱、完整路徑 |
+| `colors.js` | `EXT_COLORS` `colorFor(ext)` | 副檔名配色；不在清單的副檔名用雜湊產生固定顏色 |
+| | `RISKY` `extOf(name)` | 開啟前要確認的副檔名、取出小寫副檔名 |
+| `lifecycle.js` | `startLifecycle()` | 每 5 秒心跳；`beforeunload`／`pagehide` 送出 shutdown；切回分頁時立刻心跳 |
+| | `markDead(msg)` | 心跳連續失敗兩次時顯示「程式已經結束」的橫幅 |
+| `setup.js` | `showScreen(name)` | 切換設定畫面、進度畫面、圖表 |
+| | `fillSetup()` `renderRecent()` `gatherOptions()` | 填入與讀取設定畫面的欄位 |
+| | `startScan(path)` | `POST /api/scan`，切到進度畫面 |
+| | `pollProgress()` | 輪詢進度；完成後檢查 `seq` 並 `loadData()` |
+| `browser.js` | `openDir(path)` `showBrowser()` `closeBrowser()` | 「瀏覽…」對話框：列出子資料夾，路徑列可以直接輸入 |
+| `viz.js` | `buildHierarchy()` | 依模式計算每個節點的值，`d3.pack` 算出位置與半徑；間距依節點大小等比例縮放 |
+| | `loadData(data)` `setMode(m)` | 載入新結果／切換依大小、依檔案數（保留焦點） |
+| | `computeVisible(f, v)` | 從焦點往下最多 `EXTRA_DEPTH` 層、半徑 ≥ `MIN_R`、最多 `MAX_VISIBLE` 個；搜尋標示的項目和它的上層一定畫出 |
+| | `draw(nodes, vb)` | 以視角 vb 把圓畫在螢幕座標上（用雙精度計算，深層放大也不會抖動） |
+| | `zoomTo(target)` `zoomOut()` | 縮放動畫：先同時畫新舊兩組節點，動畫期間只改群組 transform，結束後重畫 |
+| | `drawLabels()` `drawMarker()` | 資料夾名稱沿圓的上緣（和外層標籤太近時略過）、檔案名稱置中（放不下時略過）；搜尋標示的黃框與動畫 |
+| | `setMark(id)` | 設定或取消搜尋標示 |
+| `interact.js` | `hitTest(px, py)` | 自己計算座標底下的節點：`deep` 是最深的（提示框與右鍵用），`child` 是焦點的直接子項（左鍵用） |
+| | `updateHover()` `showTip()` `setHover()` | 白框、藍框與提示框 |
+| | `activate(n)` | 左鍵：資料夾放大、檔案開啟（危險類型先確認）、合併節點顯示說明、略過／未展開／收合的資料夾詢問是否以它重新掃描 |
+| | `revealNode(n)` | 右鍵：在檔案總管中顯示 |
+| `chrome.js` | `updateChrome()` | 上方路徑列、左下統計 |
+| | `updateLegend()` | 右下副檔名圖例（目前焦點底下，前 12 名） |
+| `search.js` | `runSearch(q, all)` | `POST /api/search`；範圍是目前焦點，`all` 時是整個掃描範圍 |
+| | `render()` `markName()` `select()` | 結果視窗、標示符合的字、↑↓ 選擇 |
+| | `go(it)` | 定位：資料夾直接進入；其他放大到所在資料夾並 `setMark()` |
+| | `reveal(it)` `searchKey(e)` `focusSearch()` | 在檔案總管中顯示、對話框鍵盤操作、Ctrl+F |
+
+#### <a id="fe-layers"></a>5.3 畫面圖層
+
+- `#app`（最底層）：`#topbar`（路徑列、模式切換、搜尋框、按鈕）與 `#viz`。
+  - `#viz` 裡的 `<svg>` 有兩個群組：`g.circles` 放圓圈，`g.labels` 放文字與搜尋標示。
+  - `#viz` 另外還有左下統計 `#stats` 與右下圖例 `#legend`。
+- `#setup`、`#scanning`：蓋在圖表上的全螢幕畫面。
+- `#browser`、`#searchDlg`：對話框（`.modal`）。
+- `#tooltip`、`#toast`、`#dead`：提示框、短暫訊息、「程式已結束」橫幅。
+
+[↑ 回到目錄](#toc)
+
+### <a id="security"></a>6. 安全機制
+
+| 威脅 | 對策 |
+|---|---|
+| 其他程式或網頁呼叫 API | 只綁定 `127.0.0.1`；每次啟動產生 128 位元隨機 token，只放在自動開啟的網址裡；所有 `/api/*` 都要帶 |
+| DNS rebinding | 檢查 Host 標頭只能是 `127.0.0.1:埠` 或 `localhost:埠` |
+| 開啟任意檔案 | 開啟與顯示只接受「掃描結果的節點 ID」，由後端自己查路徑，不接受任意路徑；`seq` 不符就拒絕 |
+| 跨站請求偽造（CSRF） | 會改變狀態的 API 一律要 POST |
+| 點擊劫持、注入腳本 | CSP 只允許同源腳本（不允許內嵌腳本）、`X-Frame-Options: DENY`；放進 innerHTML 的文字一律經過 `esc()` |
+| 誤開可執行檔 | `.exe` `.bat` `.ps1` `.py` `.js` `.lnk` 等類型開啟前先確認 |
+| DLL 劫持 | `icu.dll` 只從 System32 載入 |
+
+[↑ 回到目錄](#toc)
+
+### <a id="lifecycle"></a>7. 自動結束的規則
+
+[`App::should_exit()`](#be-app) 每 400 ms 檢查一次：
+
+- 有分頁在 150 秒內送過心跳 → 繼續執行。
+- 從來沒有分頁連進來 → 啟動 90 秒後結束；瀏覽器沒開成功時延長到 600 秒。
+- 曾經有分頁、現在一個都沒有 → 等 5 秒後結束，讓按 F5 重新整理的分頁有時間重新連上。
+- 分頁關閉時，前端用 `sendBeacon` 送出 `/api/shutdown`，所以通常關閉約 5 秒後就結束；沒送成功也會在心跳逾時後結束。
+
+[↑ 回到目錄](#toc)
+
+### <a id="howto"></a>8. 常見修改要動哪裡
+
+| 想改的東西 | 位置 | 說明 |
+|---|---|---|
+| 預設深度、節點上限、逾時秒數 | `src/config.rs` | [2.2](#be-config) |
+| 掃描規則（略過、隱藏檔、深度、符號連結） | `src/scan/mod.rs` 的 `scan_tree` | [2.6](#be-scan) |
+| 項目太多時怎麼合併 | `src/scan/aggregate.rs` | [2.6](#be-scan) |
+| 搜尋的分數、容許的錯字數 | `src/fuzzy/mod.rs` 的 `make_variant`、`match_variant` | [2.7](#be-fuzzy) |
+| 搜尋最多回傳幾筆 | `src/scan/search.rs` 的 `MAX_RESULTS` | [2.6](#be-scan) |
+| 新增 API | `src/api.rs` 的 `dispatch`，前端用 `util.js` 的 `api()` 呼叫 | [2.9](#be-api)、[3](#api) |
+| 新增前端檔案 | 放進 `frontend/`，並在 `src/web.rs` 的 `asset()` 登記 | [2.10](#be-web) |
+| 副檔名配色、開啟前要確認的副檔名 | `frontend/js/colors.js` | [5.2](#fe-modules) |
+| 圓圈大小、間距、可見數量 | `frontend/js/viz.js` 的 `buildHierarchy`、`frontend/js/state.js` 的常數 | [5.1](#fe-state)、[5.2](#fe-modules) |
+| 左鍵／右鍵動作、提示框內容 | `frontend/js/interact.js` | [5.2](#fe-modules) |
+| 右鍵選單的文字或位置 | `src/shell.rs` 的 `MENU_TEXT`、`MENU_KEYS` | [2.11](#be-shell) |
+| exe 圖示 | `tools/make_icon.ps1` 產生 `assets/app.ico`，再重新編譯 | [2.14](#be-build)、[更換 exe 圖示](#icon) |
+| 版本號、作者 | `Cargo.toml` 的 `version`、`authors` | [版本號](#version) |
+| 發佈新版本、更新腳本 | `tools/build-release.ps1`、`tools/update.ps1` | [2.15](#be-tools)、[下載、更新與退版](#download) |
+
+[↑ 回到目錄](#toc)

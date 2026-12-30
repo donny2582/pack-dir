@@ -1,0 +1,135 @@
+// 設定畫面（資料夾、深度、略過清單）與掃描進度畫面。
+import { state } from './state.js';
+import { $, api, nf, tail } from './util.js';
+import { loadData } from './viz.js';
+import { hideTip } from './interact.js';
+
+/** 切換畫面：'setup' | 'scanning' | 'viz'（圖表在最底層，另外兩個是蓋在上面的全螢幕層） */
+export function showScreen(name) {
+  state.screen = name;
+  document.body.dataset.screen = name; // CSS 依這個決定右上角的作者與版本號要顯示在哪裡
+  $('#setup').classList.toggle('show', name === 'setup');
+  $('#scanning').classList.toggle('show', name === 'scanning');
+  if (name === 'setup') $('#btnBack').style.display = state.data ? '' : 'none';
+  hideTip();
+}
+
+/** 用 /api/init 的內容填入設定畫面 */
+export function fillSetup() {
+  const init = state.init;
+  const s = init.settings || {};
+  // 作者與版本號（來自 Cargo.toml）：右上角（工具列與設定畫面各一個），以及左上角品牌名稱的滑鼠提示
+  if (init.version) {
+    const about = (init.author ? 'author: ' + init.author + ' · ' : '') + 'v' + init.version;
+    $('#aboutBar').textContent = about;
+    $('#aboutCorner').textContent = about;
+    document.querySelector('.brand').title = 'circle_viz v' + init.version;
+  }
+  $('#inPath').value = init.path || '';
+  $('#inDepth').value = s.depth || 6;
+  $('#inDepth').max = init.maxDepth || 30;
+  $('#inExcludes').value = (s.excludes || []).join(', ');
+  $('#inHidden').checked = !!s.hidden;
+  renderRecent(init.recent || []);
+}
+
+/** 「最近使用」清單：按一下填入路徑，按兩下直接掃描 */
+function renderRecent(list) {
+  const ul = $('#recent');
+  ul.textContent = '';
+  $('#recentWrap').style.display = list.length ? '' : 'none';
+  for (const p of list) {
+    const li = document.createElement('li');
+    li.className = 'mono';
+    li.textContent = p;
+    li.title = p;
+    li.onclick = () => { $('#inPath').value = p; };
+    li.ondblclick = () => { $('#inPath').value = p; startScan(); };
+    ul.appendChild(li);
+  }
+}
+
+/** 在設定畫面顯示錯誤訊息（空字串 = 清除） */
+export function setupErr(msg) { $('#setupErr').textContent = msg || ''; }
+
+/** 讀取設定畫面上的選項（深度、略過清單、隱藏檔），不合理的值改成預設 */
+function gatherOptions() {
+  let depth = parseInt($('#inDepth').value, 10);
+  if (!(depth >= 1)) depth = 6; // 空白或不是數字（NaN >= 1 為 false）
+  depth = Math.min(depth, (state.init && state.init.maxDepth) || 30);
+  // 略過清單可以用半形或全形的逗號、分號，或換行分隔
+  const excludes = $('#inExcludes').value.split(/[,，;；\n]/).map(s => s.trim()).filter(Boolean);
+  return { depth, excludes, hidden: $('#inHidden').checked };
+}
+
+/** 開始掃描（不給路徑時用輸入框的內容），然後切到進度畫面 */
+export async function startScan(pathArg) {
+  if (state.dead) return;
+  const path = String(pathArg != null ? pathArg : $('#inPath').value).trim();
+  if (!path) { setupErr('請輸入資料夾路徑。'); showScreen('setup'); return; }
+  setupErr('');
+  $('#btnStart').disabled = true; // 避免連按送出好幾次
+  try {
+    const r = await api('scan', Object.assign({ path }, gatherOptions()));
+    $('#inPath').value = r.path; // 換成後端整理過的路徑（例如檔案 → 所在資料夾）
+    if (r.recent) renderRecent(r.recent);
+    $('#scanCount').textContent = '正在掃描…';
+    $('#scanCur').textContent = r.path;
+    $('#scanWarn').textContent = '';
+    showScreen('scanning');
+    pollProgress();
+  } catch (e) {
+    setupErr(e.message);
+    showScreen('setup');
+  } finally {
+    $('#btnStart').disabled = false;
+  }
+}
+
+let pollTimer = 0; // 下一次輪詢的計時器（重新開始輪詢前先清掉，避免同時有兩個在跑）
+/** 輪詢掃描進度；完成後載入結果並切到圖表 */
+export async function pollProgress() {
+  clearTimeout(pollTimer);
+  let p;
+  try { p = await api('progress'); }
+  catch (_) { if (!state.dead) pollTimer = setTimeout(pollProgress, 1000); return; }
+
+  if (p.status === 'running') {
+    $('#scanCount').textContent = '已掃描 ' + nf.format(p.count) + ' 個項目';
+    if (p.current) $('#scanCur').textContent = tail(p.current, 80);
+    const lim = (state.init && state.init.displayLimit) || 30000;
+    $('#scanWarn').textContent = p.count > lim
+      ? `項目很多（超過 ${nf.format(lim)} 個），完成後會自動合併較小的項目。也可以按「取消」，縮小範圍或降低深度。`
+      : '';
+    pollTimer = setTimeout(pollProgress, 250);
+  } else if (p.status === 'done') {
+    $('#scanCount').textContent = '正在繪製…';
+    try {
+      const data = await api('result');
+      // 拿到的結果和剛才的進度不是同一次掃描（中間又開始了新的掃描）：再等一下
+      if (data.seq !== p.seq) { pollTimer = setTimeout(pollProgress, 200); return; }
+      await new Promise(r => setTimeout(r, 20)); // 讓「正在繪製」先顯示出來
+      loadData(data);
+      showScreen('viz');
+    } catch (e) {
+      setupErr('讀取掃描結果失敗：' + e.message);
+      showScreen('setup');
+    }
+  } else if (p.status === 'error') {
+    setupErr(p.error || '掃描失敗。');
+    showScreen('setup');
+  } else {
+    showScreen(state.data ? 'viz' : 'setup'); // 已取消
+  }
+}
+
+/** 綁定設定畫面與進度畫面的按鈕 */
+export function initSetup() {
+  $('#btnStart').onclick = () => startScan();
+  $('#inPath').addEventListener('keydown', e => {
+    // 用注音等輸入法選字時按的 Enter 不算送出（isComposing / keyCode 229）
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) startScan();
+  });
+  $('#btnCancel').onclick = () => { api('cancel', {}).catch(() => { }); };
+  $('#btnBack').onclick = () => showScreen('viz');
+}

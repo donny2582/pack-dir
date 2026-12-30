@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>資料夾圓圈架構圖</title>
+<!-- 分頁圖示：直接內嵌的 SVG（幾個彩色圓圈），不需要另外的檔案 -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%230d1117' stroke='%2358a6ff' stroke-width='4'/%3E%3Ccircle cx='25' cy='27' r='11' fill='%234B8BBE'/%3E%3Ccircle cx='41' cy='37' r='8' fill='%23F1E05A'/%3E%3Ccircle cx='29' cy='45' r='6' fill='%23F37626'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<!-- 圖表（最底層） -->
+<div id="app">
+  <!-- 上方工具列 -->
+  <header id="topbar">
+    <div class="brand"><b>◎</b> 圓圈架構圖</div>
+    <!-- 路徑列：由 chrome.js 依目前的焦點產生，每一段都可以點回那一層 -->
+    <nav id="crumbs"></nav>
+    <!-- 圓圈大小依「位元組」或「檔案數」計算（viz.js 的 setMode） -->
+    <div class="seg" id="modeSeg" title="圓圈大小的計算方式">
+      <button data-mode="size" class="on">依大小</button><button data-mode="count">依檔案數</button>
+    </div>
+    <!-- 模糊搜尋（search.js）：Enter 或「查詢」→ 結果對話框 #searchDlg -->
+    <div class="search" role="search">
+      <input id="q" type="search" spellcheck="false" autocomplete="off" placeholder="搜尋檔案（可容錯）"
+        title="在目前的資料夾中搜尋檔案或資料夾名稱（Ctrl+F）&#10;容許錯字、同音字、拼音、縮寫、單複數、繁簡體與全形半形的差異">
+      <button id="btnSearch" title="查詢（Enter）">查詢</button>
+    </div>
+    <button id="btnRescan" title="用目前的設定重新掃描同一個資料夾">重新掃描</button>
+    <button id="btnChange">換資料夾</button>
+    <!-- 作者與版本號（setup.js 的 fillSetup 依 /api/init 填入） -->
+    <span class="about" id="aboutBar"></span>
+  </header>
+  <!-- 圖表區：圓圈畫在 svg 裡（viz.js），左下是統計、右下是副檔名圖例（chrome.js） -->
+  <div id="viz">
+    <svg id="svg"></svg>
+    <div id="stats"></div>
+    <div id="legend"></div>
+  </div>
+</div>
+<!-- 設定畫面與掃描進度畫面蓋住工具列時，作者與版本號改顯示在畫面右上角 -->
+<div class="about" id="aboutCorner"></div>
+<!-- 滑鼠提示框（interact.js）與畫面下方的短暫訊息（util.js 的 toast） -->
+<div id="tooltip"></div>
+<div id="toast"></div>
+
+<!-- 設定畫面（setup.js）：一開始就顯示，選好資料夾與選項後開始掃描 -->
+<section id="setup" class="screen show">
+  <div class="card">
+    <h1>資料夾圓圈架構圖</h1>
+    <p class="sub">選擇要檢視的資料夾並設定掃描範圍。一切都在這台電腦上執行，不會連上網路。</p>
+    <label class="l" for="inPath">資料夾路徑</label>
+    <div class="row">
+      <input id="inPath" class="mono" spellcheck="false" autocomplete="off" placeholder="可直接貼上檔案總管網址列的路徑">
+      <button id="btnBrowse">瀏覽…</button>
+    </div>
+    <div class="row opts">
+      <label>掃描深度<input id="inDepth" type="number" min="1" max="30" step="1"></label>
+      <label><input id="inHidden" type="checkbox"> 包含隱藏與系統檔</label>
+    </div>
+    <label class="l" for="inExcludes">略過的資料夾（以逗號分隔，不分大小寫；會顯示成灰色、不展開）</label>
+    <input id="inExcludes" class="mono" spellcheck="false" autocomplete="off">
+    <div id="setupErr" class="err"></div>
+    <div class="row end">
+      <!-- 已經有圖表時才顯示（從「換資料夾」進來，可以不掃描直接回去） -->
+      <button id="btnBack" class="ghost" style="display:none">返回圖表</button>
+      <button id="btnStart" class="primary">開始掃描</button>
+    </div>
+    <div id="recentWrap" style="display:none">
+      <label class="l">最近使用（按一下填入，按兩下直接掃描）</label>
+      <ul id="recent"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- 掃描進度畫面（setup.js 的 pollProgress 每 250 ms 更新） -->
+<section id="scanning" class="screen">
+  <div class="card center">
+    <div class="spinner"></div>
+    <div id="scanCount">正在掃描…</div>
+    <div id="scanCur" class="mono"></div>
+    <div id="scanWarn" class="warn"></div>
+    <button id="btnCancel">取消</button>
+  </div>
+</section>
+
+<!-- 資料夾瀏覽器（browser.js）：設定畫面的「瀏覽…」開啟，只列出子資料夾 -->
+<div id="browser" class="modal">
+  <div class="card wide">
+    <div class="row">
+      <button id="bUp">↑ 上一層</button>
+      <input id="bPath" class="mono" spellcheck="false" autocomplete="off" placeholder="輸入或貼上路徑後按 Enter 前往">
+    </div>
+    <div id="bShortcuts" class="chips"></div>
+    <ul id="bList"></ul>
+    <div class="row end" style="margin-top:14px">
+      <span class="hint">按一下資料夾進入下一層，或在上方直接輸入路徑</span>
+      <button id="bCancel" class="ghost">取消</button>
+      <button id="bChoose" class="primary">選擇此資料夾</button>
+    </div>
+  </div>
+</div>
+
+<!-- 搜尋結果（search.js）：確認是哪一筆後定位到圖上 -->
+<div id="searchDlg" class="modal">
+  <div class="card sres" role="dialog" aria-labelledby="sTitle">
+    <div class="shead">
+      <span id="sTitle" class="ttl"></span>
+      <span id="sSummary" class="sum"></span>
+      <label id="sScope"><input type="checkbox" id="sAll"> <span id="sScopeText"></span></label>
+    </div>
+    <ul id="sList" tabindex="0" role="listbox"></ul>
+    <div id="sNote" class="snote"></div>
+    <div class="row end" style="margin-top:12px">
+      <span class="hint">↑↓ 選擇 · Enter 或按兩下定位 · Esc 關閉</span>
+      <button id="sCancel" class="ghost">取消</button>
+      <button id="sReveal">在檔案總管中顯示</button>
+      <button id="sGo" class="primary">定位到圖上</button>
+    </div>
+  </div>
+</div>
+
+<!-- 後端已經結束時顯示的紅色橫幅（lifecycle.js 的 markDead） -->
+<div id="dead" class="banner"></div>
+
+<!-- D3.js（內嵌在 exe 裡，不連網路）必須先載入；main.js 是 ES 模組，會再載入其他模組 -->
+<script src="/d3.v7.min.js"></script>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# 目前使用 GNU 工具鏈，編出的 exe 本來就不依賴 VCRUNTIME140.dll。
+# 日後若改用 MSVC 工具鏈，這行會把 C 執行階段靜態連結進 exe，維持「單一檔案」可攜。
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
